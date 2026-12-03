@@ -3,9 +3,13 @@
 namespace App\Services;
 
 use App\Enums\EmploymentStatus;
+use App\Enums\LeaveLedgerEntryType;
 use App\Enums\Role;
 use App\Models\Employee;
+use App\Models\LeaveType;
 use App\Services\Attendance\AttendanceSyncService;
+use App\Services\Leave\LeaveDays;
+use App\Services\Leave\LeaveLedger;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -17,17 +21,24 @@ use Illuminate\Support\Facades\DB;
  * number. The account's name and username follow the employee record, and the
  * account is deactivated when the employee separates from service. When an
  * employee is given a biometric user ID, earlier punches from that unknown
- * ID are attached to them.
+ * ID are attached to them. A new employee whose employment type earns leave
+ * credits starts with 15 days each of vacation and sick leave.
  */
 class EmployeeService
 {
+    /**
+     * Days of vacation leave and of sick leave a new employee starts with.
+     */
+    public const INITIAL_LEAVE_CREDITS = '15.000';
+
     public function __construct(
         private UserService $users,
         private AttendanceSyncService $attendance,
+        private LeaveLedger $ledger,
     ) {}
 
     /**
-     * Create the employee and their login account.
+     * Create the employee, their login account and their starting leave credits.
      *
      * @param  array<string, mixed>  $data  Validated employee attributes plus an optional "email" for the account.
      * @return array{employee: Employee, temporaryPassword: string}
@@ -53,6 +64,7 @@ class EmployeeService
 
             $this->syncAccountStatus($employee);
             $this->attendance->linkUnknownLogs($employee);
+            $this->grantInitialLeaveCredits($employee);
 
             return ['employee' => $employee, 'temporaryPassword' => $temporaryPassword];
         });
@@ -87,6 +99,26 @@ class EmployeeService
 
             return $employee;
         });
+    }
+
+    /**
+     * Opens the leave card with the starting vacation and sick leave credits,
+     * dated the day before hire so the first month of service still earns
+     * its prorated credits.
+     */
+    private function grantInitialLeaveCredits(Employee $employee): void
+    {
+        if (! $employee->earnsLeaveCredits()) {
+            return;
+        }
+
+        $days = LeaveDays::toThousandths(self::INITIAL_LEAVE_CREDITS);
+        $entryDate = $employee->date_hired->toImmutable()->subDay();
+        $particulars = __('Initial leave credits');
+
+        foreach ([LeaveType::vacation(), LeaveType::sick()] as $ledgerType) {
+            $this->ledger->post($employee, $ledgerType, LeaveLedgerEntryType::OpeningBalance, $days, $particulars, $entryDate);
+        }
     }
 
     /**

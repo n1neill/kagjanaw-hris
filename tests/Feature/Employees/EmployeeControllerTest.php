@@ -1,13 +1,16 @@
 <?php
 
 use App\Enums\EmploymentStatus;
+use App\Enums\LeaveLedgerEntryType;
 use App\Enums\PayBasis;
 use App\Enums\Role;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\EmploymentType;
+use App\Models\LeaveType;
 use App\Models\Position;
 use App\Models\User;
+use App\Services\Leave\LeaveLedger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -190,6 +193,32 @@ describe('store', function () {
             ->and($account->is_active)->toBeTrue()
             ->and($account->must_change_password)->toBeTrue()
             ->and($account->primaryRole())->toBe(Role::Employee);
+    });
+
+    it('starts an employee who earns leave credits with 15 days each of vacation and sick leave', function () {
+        $hrOfficer = User::factory()->hrOfficer()->create();
+        $permanent = EmploymentType::factory()->create(['earns_leave_credits' => true]);
+
+        $this->actingAs($hrOfficer)->post(route('employees.store'), employeePayload(['employment_type_id' => $permanent->id]));
+
+        $employee = Employee::sole();
+        $ledger = app(LeaveLedger::class);
+        expect($ledger->balance($employee, LeaveType::vacation()))->toBe(15000)
+            ->and($ledger->balance($employee, LeaveType::sick()))->toBe(15000);
+
+        $entries = $employee->leaveLedgerEntries()->get();
+        expect($entries)->toHaveCount(2)
+            ->each(fn ($entry) => $entry->entry_type->toBe(LeaveLedgerEntryType::OpeningBalance)
+                ->entry_date->toDateString()->toBe('2026-01-04'));
+    });
+
+    it('gives no leave credits to an employee whose employment type does not earn them', function () {
+        $hrOfficer = User::factory()->hrOfficer()->create();
+        $jobOrder = EmploymentType::factory()->dailyRate()->create(['earns_leave_credits' => false]);
+
+        $this->actingAs($hrOfficer)->post(route('employees.store'), employeePayload(['employment_type_id' => $jobOrder->id, 'daily_rate' => '650']));
+
+        expect(Employee::sole()->leaveLedgerEntries()->exists())->toBeFalse();
     });
 
     it('shows a temporary password once that lets the employee sign in', function () {
