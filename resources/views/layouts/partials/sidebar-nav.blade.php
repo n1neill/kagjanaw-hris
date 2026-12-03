@@ -172,6 +172,9 @@
                 <x-sidebar-link :href="route('reference-data.employment-types.index')" :active="request()->routeIs('reference-data.employment-types.*')" icon="tag">
                     {{ __('Employment Types') }}
                 </x-sidebar-link>
+                <x-sidebar-link :href="route('reference-data.access-rules.index')" :active="request()->routeIs('reference-data.access-rules.*')" icon="key">
+                    {{ __('Access Rules') }}
+                </x-sidebar-link>
             </div>
         </div>
     @endcan

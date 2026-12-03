@@ -53,6 +53,7 @@ use App\Http\Controllers\Payroll\PayslipController;
 use App\Http\Controllers\Payroll\SalaryScheduleController;
 use App\Http\Controllers\Payroll\TaxTableController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReferenceData\AccessRuleController;
 use App\Http\Controllers\ReferenceData\DepartmentController;
 use App\Http\Controllers\ReferenceData\EmploymentTypeController;
 use App\Http\Controllers\ReferenceData\PositionController;
@@ -382,6 +383,7 @@ Route::middleware('auth')->group(function () {
             Route::resource('departments', DepartmentController::class)->except(['show', 'destroy']);
             Route::resource('positions', PositionController::class)->except(['show', 'destroy']);
             Route::resource('employment-types', EmploymentTypeController::class)->except(['show', 'destroy']);
+            Route::resource('access-rules', AccessRuleController::class)->only(['index', 'create', 'store', 'destroy']);
         });
 });
 

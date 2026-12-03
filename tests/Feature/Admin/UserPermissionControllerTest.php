@@ -1,23 +1,56 @@
 <?php
 
 use App\Enums\AuditEvent;
+use App\Enums\ChangeAction;
+use App\Enums\ChangeRequestStatus;
 use App\Enums\Permission;
 use App\Enums\Role;
+use App\Models\AccessRule;
 use App\Models\AuditLog;
+use App\Models\ChangeRequest;
+use App\Models\Employee;
 use App\Models\User;
+use App\Notifications\ChangeRequestNotification;
+use Illuminate\Support\Facades\Notification;
+
+/**
+ * An employee account whose position an access rule allows the permissions for.
+ */
+function accountEligibleFor(Permission ...$permissions): User
+{
+    $employee = Employee::factory()->withAccount()->create();
+
+    foreach ($permissions as $permission) {
+        AccessRule::factory()->create(['permission' => $permission, 'position_id' => $employee->position_id]);
+    }
+
+    return $employee->user;
+}
 
 describe('edit', function () {
-    it('lists the grantable permissions, marking those the role already includes', function () {
+    it('offers only the permissions the employee\'s position allows, with the reason for the rest', function () {
         $admin = User::factory()->systemAdministrator()->create();
-        $account = User::factory()->employee()->create();
-        $account->givePermissionTo(Permission::ProcessPayroll->value);
+        $account = accountEligibleFor(Permission::ProcessPayroll);
+        $employee = $account->employee()->with(['position', 'department'])->first();
 
         $response = $this->actingAs($admin)->get(route('admin.users.edit', $account));
 
         $response->assertSee('Additional access')
-            ->assertSee('Manage employees')
             ->assertSee('value="payroll.process"', escape: false)
-            ->assertDontSee('value="users.manage"', escape: false);
+            ->assertDontSee('value="employees.manage"', escape: false)
+            ->assertDontSee('value="users.manage"', escape: false)
+            ->assertSee("Not allowed for {$employee->position->title} in {$employee->department->name}.");
+    });
+
+    it('shows a permission waiting for approval as not selectable', function () {
+        $admin = User::factory()->systemAdministrator()->create();
+        $account = accountEligibleFor(Permission::ProcessPayroll);
+        $this->actingAs($admin)->put(route('admin.users.permissions', $account), ['permissions' => [Permission::ProcessPayroll->value]]);
+
+        $response = $this->actingAs($admin)->get(route('admin.users.edit', $account));
+
+        $response->assertSee('Awaiting HR approval')
+            ->assertDontSee('value="payroll.process"', escape: false);
     });
 
     it('does not offer additional access on the administrator\'s own account', function () {
@@ -30,26 +63,84 @@ describe('edit', function () {
 });
 
 describe('update', function () {
-    it('grants and removes permissions immediately, recording the change', function () {
+    it('sends an eligible permission to HR Officers for approval instead of granting it', function () {
+        Notification::fake();
         $admin = User::factory()->systemAdministrator()->create();
-        $account = User::factory()->employee()->create(['name' => 'Ana Reyes']);
-        $account->givePermissionTo(Permission::ManageAttendance->value);
+        $hrOfficer = User::factory()->hrOfficer()->create();
+        $account = accountEligibleFor(Permission::ProcessPayroll);
 
         $response = $this->actingAs($admin)->put(route('admin.users.permissions', $account), [
-            'permissions' => [Permission::ManageEmployees->value, Permission::ProcessPayroll->value],
+            'permissions' => [Permission::ProcessPayroll->value],
         ]);
 
         $response->assertRedirect(route('admin.users.edit', $account))
-            ->assertSessionHas('status', 'Additional access for Ana Reyes updated.');
+            ->assertSessionHas('status', '1 access request was sent to an HR Officer for approval.');
+        expect($account->fresh()->can(Permission::ProcessPayroll))->toBeFalse();
+        expect(ChangeRequest::sole())
+            ->action->toBe(ChangeAction::GrantPermission)
+            ->status->toBe(ChangeRequestStatus::Pending)
+            ->requested_by->toBe($admin->id)
+            ->subject_id->toBe($account->id)
+            ->payload->permission->toBe(Permission::ProcessPayroll->value);
+        Notification::assertSentTo($hrOfficer, ChangeRequestNotification::class);
+    });
 
+    it('does not request a permission again while it waits for approval', function () {
+        $admin = User::factory()->systemAdministrator()->create();
+        $account = accountEligibleFor(Permission::ProcessPayroll);
+
+        $this->actingAs($admin)->put(route('admin.users.permissions', $account), ['permissions' => [Permission::ProcessPayroll->value]]);
+        $this->actingAs($admin)->put(route('admin.users.permissions', $account), ['permissions' => [Permission::ProcessPayroll->value]]);
+
+        expect(ChangeRequest::query()->count())->toBe(1);
+    });
+
+    it('refuses a permission the employee\'s position does not allow', function () {
+        $admin = User::factory()->systemAdministrator()->create();
+        $account = accountEligibleFor(Permission::ProcessPayroll);
+        $employee = $account->employee()->with(['position', 'department'])->first();
+
+        $response = $this->actingAs($admin)->put(route('admin.users.permissions', $account), [
+            'permissions' => [Permission::ManageEmployees->value],
+        ]);
+
+        $response->assertSessionHasErrors([
+            'permissions' => "Manage employees: Not allowed for {$employee->position->title} in {$employee->department->name}.",
+        ]);
+        expect(ChangeRequest::query()->exists())->toBeFalse();
+    });
+
+    it('refuses any permission for an account with no employee record', function () {
+        $admin = User::factory()->systemAdministrator()->create();
+        $account = User::factory()->employee()->create();
+
+        $response = $this->actingAs($admin)->put(route('admin.users.permissions', $account), [
+            'permissions' => [Permission::ProcessPayroll->value],
+        ]);
+
+        $response->assertSessionHasErrors(['permissions' => 'Process payroll: The account is not linked to an employee record.']);
+        expect(ChangeRequest::query()->exists())->toBeFalse();
+    });
+
+    it('removes access immediately, recording the change', function () {
+        $admin = User::factory()->systemAdministrator()->create();
+        $account = User::factory()->employee()->create(['name' => 'Ana Reyes']);
+        $account->givePermissionTo([Permission::ManageAttendance->value, Permission::ManageEmployees->value]);
+
+        $response = $this->actingAs($admin)->put(route('admin.users.permissions', $account), [
+            'permissions' => [Permission::ManageEmployees->value],
+        ]);
+
+        $response->assertRedirect(route('admin.users.edit', $account))
+            ->assertSessionHas('status', 'Access removed from Ana Reyes.');
         $account = $account->fresh();
-        expect($account->can(Permission::ManageEmployees))->toBeTrue()
-            ->and($account->can(Permission::ProcessPayroll))->toBeTrue()
-            ->and($account->can(Permission::ManageAttendance))->toBeFalse();
+        expect($account->can(Permission::ManageAttendance))->toBeFalse()
+            ->and($account->can(Permission::ManageEmployees))->toBeTrue()
+            ->and(ChangeRequest::query()->exists())->toBeFalse();
 
         $entry = AuditLog::query()->where('event', AuditEvent::Updated)->latest('id')->first();
-        expect($entry->old_values)->toBe(['additional_access' => 'Manage attendance'])
-            ->and($entry->new_values)->toBe(['additional_access' => 'Manage employees, Process payroll']);
+        expect($entry->old_values)->toBe(['additional_access' => 'Manage attendance, Manage employees'])
+            ->and($entry->new_values)->toBe(['additional_access' => 'Manage employees']);
     });
 
     it('removes every grant when no permission is checked', function () {

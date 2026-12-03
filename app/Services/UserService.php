@@ -95,6 +95,28 @@ class UserService
         $previous = $this->permissionLabels($user->grantedPermissions());
 
         $user->syncPermissions(array_map(fn (Permission $permission): string => $permission->value, $permissions));
+
+        return $this->recordGrantedPermissions($user, $previous);
+    }
+
+    /**
+     * Add one permission on top of the account's role, e.g. once an HR
+     * Officer approves the System Administrator's request for it.
+     */
+    public function grantPermission(User $user, Permission $permission): User
+    {
+        $previous = $this->permissionLabels($user->grantedPermissions());
+
+        $user->givePermissionTo($permission->value);
+
+        return $this->recordGrantedPermissions($user, $previous);
+    }
+
+    /**
+     * @param  list<string>  $previous
+     */
+    private function recordGrantedPermissions(User $user, array $previous): User
+    {
         $user->unsetRelation('permissions');
 
         $current = $this->permissionLabels($user->grantedPermissions());

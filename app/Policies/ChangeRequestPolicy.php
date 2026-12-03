@@ -9,7 +9,8 @@ use Illuminate\Auth\Access\Response;
 
 /**
  * HR Officers review every submitted change; a submitter sees and may
- * withdraw their own. Nobody reviews a change they submitted.
+ * withdraw their own. Nobody reviews a change they submitted, or one that
+ * grants access to their own account.
  */
 class ChangeRequestPolicy
 {
@@ -31,7 +32,8 @@ class ChangeRequestPolicy
     {
         return $user->can(Permission::ApproveChanges)
             && $change->isPending()
-            && ! $change->isRequestedBy($user);
+            && ! $change->isRequestedBy($user)
+            && ! $change->concernsAccountOf($user);
     }
 
     public function cancel(User $user, ChangeRequest $change): bool

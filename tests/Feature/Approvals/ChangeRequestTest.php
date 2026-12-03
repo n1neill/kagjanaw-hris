@@ -4,6 +4,8 @@ use App\Enums\ChangeAction;
 use App\Enums\ChangeRequestStatus;
 use App\Enums\PayrollRunStatus;
 use App\Enums\Permission;
+use App\Enums\Role;
+use App\Models\AccessRule;
 use App\Models\AllowanceType;
 use App\Models\Announcement;
 use App\Models\ChangeRequest;
@@ -394,5 +396,68 @@ describe('payroll', function () {
         $this->actingAs($hrOfficer)->post(route('payroll.runs.approve', $run))->assertSessionHasNoErrors();
 
         expect($run->fresh()->status)->toBe(PayrollRunStatus::Approved);
+    });
+});
+
+/**
+ * The System Administrator's pending request to give an account a permission
+ * its employee's position qualifies for.
+ */
+function accessGrantRequest(Permission $permission, ?User $account = null): ChangeRequest
+{
+    $account ??= Employee::factory()->withAccount()->create()->user;
+    AccessRule::factory()->create(['permission' => $permission, 'position_id' => $account->employee->position_id]);
+
+    test()->actingAs(User::factory()->systemAdministrator()->create())
+        ->put(route('admin.users.permissions', $account), ['permissions' => [$permission->value]]);
+
+    return ChangeRequest::query()->where('action', ChangeAction::GrantPermission)->sole();
+}
+
+describe('granting access', function () {
+    it('grants the permission when an HR Officer approves', function () {
+        $hrOfficer = User::factory()->hrOfficer()->create();
+        $change = accessGrantRequest(Permission::ProcessPayroll);
+
+        $this->actingAs($hrOfficer)->get(route('approvals.show', $change))
+            ->assertSeeInOrder(['Permission', 'Process payroll', 'Position', $change->payload['position']]);
+        $response = $this->actingAs($hrOfficer)->post(route('approvals.approve', $change));
+
+        $response->assertRedirect(route('approvals.index'));
+        expect($change->fresh()->status)->toBe(ChangeRequestStatus::Approved)
+            ->and($change->subject->fresh()->can(Permission::ProcessPayroll))->toBeTrue();
+    });
+
+    it('stays pending with the reason when the employee no longer qualifies', function () {
+        $hrOfficer = User::factory()->hrOfficer()->create();
+        $change = accessGrantRequest(Permission::ProcessPayroll);
+        AccessRule::query()->delete();
+
+        $response = $this->actingAs($hrOfficer)->post(route('approvals.approve', $change));
+
+        $response->assertSessionHasErrors('change');
+        expect($change->fresh())
+            ->status->toBe(ChangeRequestStatus::Pending)
+            ->failure_message->toStartWith('Not allowed for');
+        expect($change->subject->fresh()->can(Permission::ProcessPayroll))->toBeFalse();
+    });
+
+    it('does not let an HR Officer approve access to their own account', function () {
+        $hrOfficer = Employee::factory()->withAccount(Role::HrOfficer)->create()->user;
+        $change = accessGrantRequest(Permission::ManageTravel, $hrOfficer);
+
+        $response = $this->actingAs($hrOfficer)->post(route('approvals.approve', $change));
+
+        $response->assertForbidden();
+        expect($change->fresh()->status)->toBe(ChangeRequestStatus::Pending);
+    });
+
+    it('does not let the System Administrator approve the access they requested', function () {
+        $change = accessGrantRequest(Permission::ProcessPayroll);
+
+        $response = $this->actingAs($change->requester)->post(route('approvals.approve', $change));
+
+        $response->assertForbidden();
+        expect($change->fresh()->status)->toBe(ChangeRequestStatus::Pending);
     });
 });

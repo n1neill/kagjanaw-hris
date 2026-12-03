@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Services\Approvals\Handlers\AccessChanges;
 use App\Services\Approvals\Handlers\AnnouncementChanges;
 use App\Services\Approvals\Handlers\AttendanceChanges;
 use App\Services\Approvals\Handlers\EmployeeChanges;
@@ -16,6 +17,9 @@ use Illuminate\Support\Str;
  * Every change to HR records that goes through ChangeRequestService. A user
  * holding the action's permission through their role applies it at once; a
  * user holding it only as a direct grant submits it for HR Officer approval.
+ *
+ * GrantPermission is the exception: it is always queued, because the System
+ * Administrator who requests it must not also approve it.
  *
  * Each case is applied by the handler class's method named after the case
  * (e.g. CreateEmployee → EmployeeChanges::createEmployee()).
@@ -64,6 +68,8 @@ enum ChangeAction: string
     case UpdatePosition = 'position.update';
     case CreateEmploymentType = 'employment-type.create';
     case UpdateEmploymentType = 'employment-type.update';
+    case CreateAccessRule = 'access-rule.create';
+    case DeleteAccessRule = 'access-rule.delete';
 
     // Payroll
     case DeletePayrollRun = 'payroll-run.delete';
@@ -91,6 +97,9 @@ enum ChangeAction: string
     case UpdateTravelRecord = 'travel.update';
     case DeleteTravelRecord = 'travel.delete';
 
+    // Additional access, requested by the System Administrator
+    case GrantPermission = 'access.grant';
+
     /**
      * The permission whose grant makes this action wait for approval.
      */
@@ -112,7 +121,8 @@ enum ChangeAction: string
             self::CreateHoliday, self::UpdateHoliday, self::DeleteHoliday, self::UpdateOfficeHours => Permission::ManageWorkCalendar,
 
             self::CreateDepartment, self::UpdateDepartment, self::CreatePosition, self::UpdatePosition,
-            self::CreateEmploymentType, self::UpdateEmploymentType => Permission::ManageReferenceData,
+            self::CreateEmploymentType, self::UpdateEmploymentType, self::CreateAccessRule,
+            self::DeleteAccessRule => Permission::ManageReferenceData,
 
             self::DeletePayrollRun, self::CreateAllowanceType, self::UpdateAllowanceType, self::AssignAllowance,
             self::RemoveAllowance, self::AddDeduction, self::UpdateDeduction, self::CreateContributionRate,
@@ -122,6 +132,8 @@ enum ChangeAction: string
             self::CreateAnnouncement, self::UpdateAnnouncement, self::DeleteAnnouncement => Permission::ManageAnnouncements,
 
             self::CreateTravelRecord, self::UpdateTravelRecord, self::DeleteTravelRecord => Permission::ManageTravel,
+
+            self::GrantPermission => Permission::ManageUsers,
         };
     }
 
@@ -159,6 +171,8 @@ enum ChangeAction: string
             self::UpdatePosition => 'Update position',
             self::CreateEmploymentType => 'Add employment type',
             self::UpdateEmploymentType => 'Update employment type',
+            self::CreateAccessRule => 'Add access rule',
+            self::DeleteAccessRule => 'Remove access rule',
             self::DeletePayrollRun => 'Delete payroll run',
             self::CreateAllowanceType => 'Add allowance type',
             self::UpdateAllowanceType => 'Update allowance type',
@@ -180,6 +194,7 @@ enum ChangeAction: string
             self::CreateTravelRecord => 'Add travel record',
             self::UpdateTravelRecord => 'Update travel record',
             self::DeleteTravelRecord => 'Delete travel record',
+            self::GrantPermission => 'Grant additional access',
         };
     }
 
@@ -197,6 +212,7 @@ enum ChangeAction: string
             Permission::ProcessPayroll => PayrollChanges::class,
             Permission::ManageAnnouncements => AnnouncementChanges::class,
             Permission::ManageTravel => TravelChanges::class,
+            Permission::ManageUsers => AccessChanges::class,
         };
     }
 

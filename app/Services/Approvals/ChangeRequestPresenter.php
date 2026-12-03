@@ -2,6 +2,7 @@
 
 namespace App\Services\Approvals;
 
+use App\Enums\Permission;
 use App\Models\AllowanceType;
 use App\Models\ChangeRequest;
 use App\Models\Department;
@@ -63,6 +64,10 @@ class ChangeRequestPresenter
     {
         if ($value === null || $value === '' || $value === []) {
             return '—';
+        }
+
+        if ($key === 'permission' && is_string($value) && Permission::tryFrom($value) !== null) {
+            return __(Permission::from($value)->label());
         }
 
         if (isset(self::REFERENCES[$key]) && is_numeric($value)) {

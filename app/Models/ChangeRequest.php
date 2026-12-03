@@ -96,6 +96,16 @@ class ChangeRequest extends Model
     }
 
     /**
+     * Whether the change is about the user's own account, e.g. access
+     * requested for them, which they must not approve themselves.
+     */
+    public function concernsAccountOf(User $user): bool
+    {
+        return $this->subject_type === $user->getMorphClass()
+            && (int) $this->subject_id === $user->id;
+    }
+
+    /**
      * @param  Builder<ChangeRequest>  $query
      */
     #[Scope]

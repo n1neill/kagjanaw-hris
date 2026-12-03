@@ -2,6 +2,7 @@
 
 use App\Enums\Finger;
 use App\Enums\Role;
+use App\Models\AccessRule;
 use App\Models\AllowanceType;
 use App\Models\Announcement;
 use App\Models\AuditLog;
@@ -230,6 +231,10 @@ function routeAccessMatrix(): array
         'reference-data.employment-types.store' => [Role::SystemAdministrator, Role::HrOfficer],
         'reference-data.employment-types.edit' => [Role::SystemAdministrator, Role::HrOfficer],
         'reference-data.employment-types.update' => [Role::SystemAdministrator, Role::HrOfficer],
+        'reference-data.access-rules.index' => [Role::SystemAdministrator, Role::HrOfficer],
+        'reference-data.access-rules.create' => [Role::SystemAdministrator, Role::HrOfficer],
+        'reference-data.access-rules.store' => [Role::SystemAdministrator, Role::HrOfficer],
+        'reference-data.access-rules.destroy' => [Role::SystemAdministrator, Role::HrOfficer],
 
         'admin.users.index' => $administrator,
         'admin.users.create' => $administrator,
@@ -351,6 +356,7 @@ function routeAuthorizationFixtures(): array
             'department' => $otherOffice->id,
             'position' => Position::factory()->create()->id,
             'employment_type' => EmploymentType::factory()->create()->id,
+            'access_rule' => AccessRule::factory()->create()->id,
             'leaveType' => LeaveType::vacation()->id,
             'announcement' => Announcement::factory()->create()->id,
             'format' => 'csv',

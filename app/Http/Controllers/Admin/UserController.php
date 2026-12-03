@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\User;
+use App\Services\Access\AccessEligibility;
+use App\Services\Access\AccessGrantService;
 use App\Services\UserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -44,7 +46,7 @@ class UserController extends Controller
             ->with('status', __('Account for :name created.', ['name' => $user->name]));
     }
 
-    public function edit(User $user): View
+    public function edit(User $user, AccessEligibility $eligibility, AccessGrantService $grants): View
     {
         Gate::authorize('update', $user);
 
@@ -57,6 +59,9 @@ class UserController extends Controller
             'grantablePermissions' => Permission::grantable(),
             'rolePermissions' => $currentRole?->permissions() ?? [],
             'grantedPermissions' => $user->grantedPermissions(),
+            'accessEmployee' => $user->employee()->with(['position', 'department'])->first(),
+            'ineligibilityReasons' => $eligibility->evaluate($user),
+            'pendingGrants' => $grants->pendingGrantRequestsByPermission($user),
         ]);
     }
 

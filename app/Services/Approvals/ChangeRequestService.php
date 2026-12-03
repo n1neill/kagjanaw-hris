@@ -4,6 +4,7 @@ namespace App\Services\Approvals;
 
 use App\Enums\ChangeAction;
 use App\Enums\ChangeRequestStatus;
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Models\ChangeRequest;
 use App\Models\User;
@@ -45,6 +46,18 @@ class ChangeRequestService
         }
 
         return ChangeOutcome::queued($this->submit($actor, $action, $payload, $subject, $files));
+    }
+
+    /**
+     * Queue the change for an HR Officer's approval whatever the actor's
+     * permissions, for changes that always need a second person (e.g. the
+     * System Administrator granting additional access).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function request(User $actor, ChangeAction $action, array $payload, ?Model $subject = null): ChangeRequest
+    {
+        return $this->submit($actor, $action, $this->normalize($payload), $subject, []);
     }
 
     /**
@@ -194,6 +207,8 @@ class ChangeRequestService
     private function describe(ChangeAction $action, array $payload, ?Model $subject): string
     {
         $target = match (true) {
+            $action === ChangeAction::GrantPermission && $subject !== null => $subject->auditLabel().' — '
+                .__(Permission::tryFrom((string) ($payload['permission'] ?? ''))?->label() ?? ''),
             $subject !== null && method_exists($subject, 'auditLabel') => $subject->auditLabel(),
             isset($payload['first_name'], $payload['last_name']) => trim($payload['first_name'].' '.$payload['last_name']),
             isset($payload['name']) && is_string($payload['name']) => $payload['name'],
@@ -211,6 +226,10 @@ class ChangeRequestService
     {
         if ($change->isRequestedBy($reviewer)) {
             throw new AuthorizationException(__('You cannot review a change you submitted.'));
+        }
+
+        if ($change->concernsAccountOf($reviewer)) {
+            throw new AuthorizationException(__('You cannot review a change to your own access.'));
         }
     }
 

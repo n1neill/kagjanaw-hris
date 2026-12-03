@@ -7,6 +7,7 @@ use App\Enums\LeaveLedgerEntryType;
 use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\LeaveType;
+use App\Services\Access\AccessEligibility;
 use App\Services\Attendance\AttendanceSyncService;
 use App\Services\Leave\LeaveDays;
 use App\Services\Leave\LeaveLedger;
@@ -19,10 +20,12 @@ use Illuminate\Support\Facades\DB;
  *
  * Every employee gets an Employee-role account whose username is the employee
  * number. The account's name and username follow the employee record, and the
- * account is deactivated when the employee separates from service. When an
- * employee is given a biometric user ID, earlier punches from that unknown
- * ID are attached to them. A new employee whose employment type earns leave
- * credits starts with 15 days each of vacation and sick leave.
+ * account is deactivated when the employee separates from service. Granted
+ * access the employee no longer qualifies for after a change of position,
+ * department or status is revoked. When an employee is given a biometric
+ * user ID, earlier punches from that unknown ID are attached to them. A new
+ * employee whose employment type earns leave credits starts with 15 days
+ * each of vacation and sick leave.
  */
 class EmployeeService
 {
@@ -35,6 +38,7 @@ class EmployeeService
         private UserService $users,
         private AttendanceSyncService $attendance,
         private LeaveLedger $ledger,
+        private AccessEligibility $access,
     ) {}
 
     /**
@@ -94,6 +98,10 @@ class EmployeeService
 
                 if ($statusChanged) {
                     $this->syncAccountStatus($employee);
+                }
+
+                if ($employee->wasChanged(['position_id', 'department_id', 'employment_status'])) {
+                    $this->access->revokeIneligible($employee->user);
                 }
             }
 

@@ -4,9 +4,12 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\Permission;
 use App\Models\User;
+use App\Services\Access\AccessEligibility;
+use App\Services\Access\AccessGrantService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateUserPermissionsRequest extends FormRequest
 {
@@ -36,6 +39,39 @@ class UpdateUserPermissionsRequest extends FormRequest
                 fn (Permission $permission): string => $permission->value,
                 Permission::grantable(),
             ))],
+        ];
+    }
+
+    /**
+     * Attribute-based access control: a permission not yet held or requested
+     * may only be requested when the account's employee qualifies for it.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                /** @var User $account */
+                $account = $this->route('user');
+                $held = [...$account->grantedPermissions(), ...app(AccessGrantService::class)->pendingGrants($account)];
+                $eligibility = app(AccessEligibility::class)->evaluate($account);
+
+                foreach ($this->permissions() as $permission) {
+                    $reason = $eligibility[$permission->value] ?? null;
+
+                    if ($reason !== null && ! in_array($permission, $held, true)) {
+                        $validator->errors()->add('permissions', __(':permission: :reason', [
+                            'permission' => __($permission->label()),
+                            'reason' => $reason,
+                        ]));
+                    }
+                }
+            },
         ];
     }
 
