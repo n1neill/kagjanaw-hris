@@ -38,6 +38,7 @@ use App\Http\Controllers\Leave\LeaveTypeController;
 use App\Http\Controllers\Leave\LeaveUtilizationController;
 use App\Http\Controllers\Leave\MyLeaveController;
 use App\Http\Controllers\Leave\OpeningBalanceImportController;
+use App\Http\Controllers\LoyaltyAwards\LoyaltyAwardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Payroll\AllowanceTypeController;
 use App\Http\Controllers\Payroll\DeductionRateController;
@@ -130,6 +131,17 @@ Route::middleware('auth')->group(function () {
     Route::resource('travel', TravelRecordController::class)
         ->except(['show'])
         ->middleware(PermissionMiddleware::using(Permission::ManageTravel));
+
+    Route::middleware(PermissionMiddleware::using(Permission::ManageLoyaltyAwards))->group(function () {
+        Route::get('loyalty-awards', [LoyaltyAwardController::class, 'index'])->name('loyalty-awards.index');
+        Route::post('loyalty-awards', [LoyaltyAwardController::class, 'store'])->name('loyalty-awards.store');
+        Route::get('loyalty-awards/export.{format}', [LoyaltyAwardController::class, 'export'])
+            ->whereIn('format', ReportExporter::FORMATS)
+            ->name('loyalty-awards.export');
+        Route::get('loyalty-awards/{loyaltyAward}/edit', [LoyaltyAwardController::class, 'edit'])->name('loyalty-awards.edit');
+        Route::put('loyalty-awards/{loyaltyAward}', [LoyaltyAwardController::class, 'update'])->name('loyalty-awards.update');
+        Route::delete('loyalty-awards/{loyaltyAward}', [LoyaltyAwardController::class, 'destroy'])->name('loyalty-awards.destroy');
+    });
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');

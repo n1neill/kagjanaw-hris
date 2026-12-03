@@ -201,6 +201,14 @@ class Employee extends Model
     }
 
     /**
+     * @return HasMany<LoyaltyAward, $this>
+     */
+    public function loyaltyAwards(): HasMany
+    {
+        return $this->hasMany(LoyaltyAward::class);
+    }
+
+    /**
      * @return HasMany<EmployeeAllowance, $this>
      */
     public function allowances(): HasMany

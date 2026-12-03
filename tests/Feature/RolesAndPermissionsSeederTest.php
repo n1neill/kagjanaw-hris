@@ -40,6 +40,7 @@ test('each role is granted exactly its permissions', function (Role $role, array
         'leave-credits.manage',
         'leave.approve',
         'leave.file',
+        'loyalty-awards.manage',
         'payroll.process',
         'payslips.view-own',
         'records.view-own',

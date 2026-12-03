@@ -20,6 +20,7 @@ use App\Models\FingerprintTemplate;
 use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\LoyaltyAward;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
 use App\Models\Position;
@@ -208,6 +209,12 @@ function routeAccessMatrix(): array
         'travel.edit' => $hr,
         'travel.update' => $hr,
         'travel.destroy' => $hr,
+        'loyalty-awards.index' => $hr,
+        'loyalty-awards.store' => $hr,
+        'loyalty-awards.export' => $hr,
+        'loyalty-awards.edit' => $hr,
+        'loyalty-awards.update' => $hr,
+        'loyalty-awards.destroy' => $hr,
 
         'work-calendar.holidays.index' => $hr,
         'work-calendar.holidays.create' => $hr,
@@ -353,6 +360,7 @@ function routeAuthorizationFixtures(): array
             'backup' => $backup,
             'holiday' => Holiday::factory()->create()->id,
             'travel' => TravelRecord::factory()->create()->id,
+            'loyaltyAward' => LoyaltyAward::factory()->create()->id,
             'department' => $otherOffice->id,
             'position' => Position::factory()->create()->id,
             'employment_type' => EmploymentType::factory()->create()->id,

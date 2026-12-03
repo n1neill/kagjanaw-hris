@@ -52,7 +52,7 @@
         @endcanany
     </div>
 
-    @canany([Permission::ManageEmployees, Permission::ManageAttendance, Permission::ManageTravel])
+    @canany([Permission::ManageEmployees, Permission::ManageAttendance, Permission::ManageTravel, Permission::ManageLoyaltyAwards])
         <div>
             <x-sidebar-heading>{{ __('Human Resources') }}</x-sidebar-heading>
             <div class="mt-2 space-y-1">
@@ -64,6 +64,11 @@
                 @can(Permission::ManageTravel)
                     <x-sidebar-link :href="route('travel.index')" :active="request()->routeIs('travel.index', 'travel.create', 'travel.edit')" icon="map-pin">
                         {{ __('Travel Monitoring') }}
+                    </x-sidebar-link>
+                @endcan
+                @can(Permission::ManageLoyaltyAwards)
+                    <x-sidebar-link :href="route('loyalty-awards.index')" :active="request()->routeIs('loyalty-awards.*')" icon="trophy">
+                        {{ __('Loyalty Awards') }}
                     </x-sidebar-link>
                 @endcan
                 @can(Permission::ManageAttendance)

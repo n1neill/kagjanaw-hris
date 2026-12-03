@@ -29,6 +29,7 @@ enum Permission: string
     case ManageAnnouncements = 'announcements.manage';
     case ApproveChanges = 'changes.approve';
     case ManageTravel = 'travel.manage';
+    case ManageLoyaltyAwards = 'loyalty-awards.manage';
 
     // Department supervision (EndorseDepartmentHeadLeave: the Municipal Mayor)
     case ViewDepartmentEmployees = 'employees.view-department';
@@ -90,6 +91,7 @@ enum Permission: string
             self::ManageAnnouncements => 'Manage announcements',
             self::ApproveChanges => 'Approve submitted changes',
             self::ManageTravel => 'Manage travel monitoring',
+            self::ManageLoyaltyAwards => 'Manage loyalty awards',
             self::ViewDepartmentEmployees => 'View department employees',
             self::ViewDepartmentAttendance => 'View department attendance',
             self::EndorseLeave => 'Endorse leave applications',
