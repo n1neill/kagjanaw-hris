@@ -5,6 +5,7 @@ namespace App\Services\Approvals;
 use App\Models\AllowanceType;
 use App\Models\ChangeRequest;
 use App\Models\Department;
+use App\Models\Employee;
 use App\Models\EmploymentType;
 use App\Models\LeaveType;
 use App\Models\Position;
@@ -20,7 +21,7 @@ use Illuminate\Support\Str;
 class ChangeRequestPresenter
 {
     /**
-     * Foreign keys shown by the referenced record's name.
+     * Foreign keys shown by the referenced record's name (a column or accessor).
      *
      * @var array<string, array{0: class-string<Model>, 1: string}>
      */
@@ -30,6 +31,7 @@ class ChangeRequestPresenter
         'employment_type_id' => [EmploymentType::class, 'name'],
         'allowance_type_id' => [AllowanceType::class, 'name'],
         'leave_type_id' => [LeaveType::class, 'name'],
+        'employee_id' => [Employee::class, 'sortable_name'],
     ];
 
     /**
@@ -66,7 +68,7 @@ class ChangeRequestPresenter
         if (isset(self::REFERENCES[$key]) && is_numeric($value)) {
             [$model, $column] = self::REFERENCES[$key];
 
-            return (string) ($model::query()->whereKey($value)->value($column) ?? '#'.$value);
+            return (string) ($model::query()->find($value)?->getAttribute($column) ?? '#'.$value);
         }
 
         return match (true) {

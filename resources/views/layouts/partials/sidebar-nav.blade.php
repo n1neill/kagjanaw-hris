@@ -13,6 +13,9 @@
             <x-sidebar-link :href="route('my-service-record')" :active="request()->routeIs('my-service-record')" icon="briefcase">
                 {{ __('My Service Record') }}
             </x-sidebar-link>
+            <x-sidebar-link :href="route('travel.my')" :active="request()->routeIs('travel.my')" icon="map-pin">
+                {{ __('My Travels') }}
+            </x-sidebar-link>
         @endcan
         @can(Permission::ViewOwnAttendance)
             <x-sidebar-link :href="route('attendance.my')" :active="request()->routeIs('attendance.my')" icon="clock">
@@ -49,13 +52,18 @@
         @endcanany
     </div>
 
-    @canany([Permission::ManageEmployees, Permission::ManageAttendance])
+    @canany([Permission::ManageEmployees, Permission::ManageAttendance, Permission::ManageTravel])
         <div>
             <x-sidebar-heading>{{ __('Human Resources') }}</x-sidebar-heading>
             <div class="mt-2 space-y-1">
                 @can(Permission::ManageEmployees)
                     <x-sidebar-link :href="route('employees.index')" :active="request()->routeIs('employees.*')" icon="users">
                         {{ __('Employees') }}
+                    </x-sidebar-link>
+                @endcan
+                @can(Permission::ManageTravel)
+                    <x-sidebar-link :href="route('travel.index')" :active="request()->routeIs('travel.index', 'travel.create', 'travel.edit')" icon="map-pin">
+                        {{ __('Travel Monitoring') }}
                     </x-sidebar-link>
                 @endcan
                 @can(Permission::ManageAttendance)

@@ -200,6 +200,7 @@ class ChangeRequestService
             isset($payload['title']) && is_string($payload['title']) => $payload['title'],
             isset($payload['effective_from']) && is_string($payload['effective_from']) => __('effective :date', ['date' => $payload['effective_from']]),
             isset($payload['month']) && is_string($payload['month']) => $payload['month'],
+            isset($payload['destination']) && is_string($payload['destination']) => $payload['destination'],
             default => null,
         };
 

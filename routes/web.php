@@ -59,6 +59,8 @@ use App\Http\Controllers\ReferenceData\PositionController;
 use App\Http\Controllers\Reports\EmployeeListController;
 use App\Http\Controllers\Reports\PayrollSummaryController;
 use App\Http\Controllers\Reports\ReportController;
+use App\Http\Controllers\Travel\MyTravelController;
+use App\Http\Controllers\Travel\TravelRecordController;
 use App\Http\Controllers\WorkCalendar\HolidayController;
 use App\Http\Controllers\WorkCalendar\WorkScheduleController;
 use App\Services\Reports\ReportExporter;
@@ -119,6 +121,14 @@ Route::middleware('auth')->group(function () {
     // Reachable by HR and the employee (read-only); the policy decides.
     Route::get('employees/{employee}/service-record', [ServiceRecordController::class, 'show'])->name('employees.service-record.show');
     Route::get('employees/{employee}/service-record/pdf', [ServiceRecordController::class, 'pdf'])->name('employees.service-record.pdf');
+
+    Route::get('my-travels', MyTravelController::class)
+        ->middleware(PermissionMiddleware::using(Permission::ViewOwnRecords))
+        ->name('travel.my');
+
+    Route::resource('travel', TravelRecordController::class)
+        ->except(['show'])
+        ->middleware(PermissionMiddleware::using(Permission::ManageTravel));
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');

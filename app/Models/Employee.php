@@ -193,6 +193,14 @@ class Employee extends Model
     }
 
     /**
+     * @return HasMany<TravelRecord, $this>
+     */
+    public function travelRecords(): HasMany
+    {
+        return $this->hasMany(TravelRecord::class);
+    }
+
+    /**
      * @return HasMany<EmployeeAllowance, $this>
      */
     public function allowances(): HasMany

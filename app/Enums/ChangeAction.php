@@ -8,6 +8,7 @@ use App\Services\Approvals\Handlers\EmployeeChanges;
 use App\Services\Approvals\Handlers\LeaveChanges;
 use App\Services\Approvals\Handlers\PayrollChanges;
 use App\Services\Approvals\Handlers\ReferenceDataChanges;
+use App\Services\Approvals\Handlers\TravelChanges;
 use App\Services\Approvals\Handlers\WorkCalendarChanges;
 use Illuminate\Support\Str;
 
@@ -86,6 +87,10 @@ enum ChangeAction: string
     case UpdateAnnouncement = 'announcement.update';
     case DeleteAnnouncement = 'announcement.delete';
 
+    case CreateTravelRecord = 'travel.create';
+    case UpdateTravelRecord = 'travel.update';
+    case DeleteTravelRecord = 'travel.delete';
+
     /**
      * The permission whose grant makes this action wait for approval.
      */
@@ -115,6 +120,8 @@ enum ChangeAction: string
             self::CreateSalaryTranche, self::UpdateSalaryTranche, self::UpdatePayrollSettings => Permission::ProcessPayroll,
 
             self::CreateAnnouncement, self::UpdateAnnouncement, self::DeleteAnnouncement => Permission::ManageAnnouncements,
+
+            self::CreateTravelRecord, self::UpdateTravelRecord, self::DeleteTravelRecord => Permission::ManageTravel,
         };
     }
 
@@ -170,6 +177,9 @@ enum ChangeAction: string
             self::CreateAnnouncement => 'Post announcement',
             self::UpdateAnnouncement => 'Update announcement',
             self::DeleteAnnouncement => 'Delete announcement',
+            self::CreateTravelRecord => 'Add travel record',
+            self::UpdateTravelRecord => 'Update travel record',
+            self::DeleteTravelRecord => 'Delete travel record',
         };
     }
 
@@ -186,6 +196,7 @@ enum ChangeAction: string
             Permission::ManageReferenceData => ReferenceDataChanges::class,
             Permission::ProcessPayroll => PayrollChanges::class,
             Permission::ManageAnnouncements => AnnouncementChanges::class,
+            Permission::ManageTravel => TravelChanges::class,
         };
     }
 

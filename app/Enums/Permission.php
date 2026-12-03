@@ -28,6 +28,7 @@ enum Permission: string
     case GenerateReports = 'reports.generate';
     case ManageAnnouncements = 'announcements.manage';
     case ApproveChanges = 'changes.approve';
+    case ManageTravel = 'travel.manage';
 
     // Department supervision (EndorseDepartmentHeadLeave: the Municipal Mayor)
     case ViewDepartmentEmployees = 'employees.view-department';
@@ -60,6 +61,7 @@ enum Permission: string
             self::ManageWorkCalendar,
             self::ManageReferenceData,
             self::ManageAnnouncements,
+            self::ManageTravel,
             self::GenerateReports,
         ];
     }
@@ -87,6 +89,7 @@ enum Permission: string
             self::GenerateReports => 'Generate reports',
             self::ManageAnnouncements => 'Manage announcements',
             self::ApproveChanges => 'Approve submitted changes',
+            self::ManageTravel => 'Manage travel monitoring',
             self::ViewDepartmentEmployees => 'View department employees',
             self::ViewDepartmentAttendance => 'View department attendance',
             self::EndorseLeave => 'Endorse leave applications',
@@ -113,6 +116,7 @@ enum Permission: string
             self::ManageWorkCalendar => 'Maintain holidays and office hours.',
             self::ManageReferenceData => 'Maintain departments, positions and employment types.',
             self::ManageAnnouncements => 'Post and edit announcements.',
+            self::ManageTravel => 'Record and update employees\' official travel. The Travel Monitoring page is shown to them.',
             self::GenerateReports => 'View and export HR reports (read-only).',
             default => '',
         };

@@ -22,6 +22,7 @@ use App\Models\LeaveType;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
 use App\Models\Position;
+use App\Models\TravelRecord;
 use App\Models\User;
 use Database\Seeders\PayrollReferenceDataSeeder;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -89,6 +90,7 @@ function routeAccessMatrix(): array
 
         'my-record' => $staff,
         'my-service-record' => $staff,
+        'travel.my' => $staff,
         'employees.index' => $supervisors,
         'employees.show' => $hr,
         'employees.create' => $hr,
@@ -199,6 +201,13 @@ function routeAccessMatrix(): array
 
         'work-calendar.schedule.edit' => $hr,
         'work-calendar.schedule.update' => $hr,
+        'travel.index' => $hr,
+        'travel.create' => $hr,
+        'travel.store' => $hr,
+        'travel.edit' => $hr,
+        'travel.update' => $hr,
+        'travel.destroy' => $hr,
+
         'work-calendar.holidays.index' => $hr,
         'work-calendar.holidays.create' => $hr,
         'work-calendar.holidays.store' => $hr,
@@ -338,6 +347,7 @@ function routeAuthorizationFixtures(): array
             'auditLog' => AuditLog::factory()->create()->id,
             'backup' => $backup,
             'holiday' => Holiday::factory()->create()->id,
+            'travel' => TravelRecord::factory()->create()->id,
             'department' => $otherOffice->id,
             'position' => Position::factory()->create()->id,
             'employment_type' => EmploymentType::factory()->create()->id,

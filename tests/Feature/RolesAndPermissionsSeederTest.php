@@ -45,6 +45,7 @@ test('each role is granted exactly its permissions', function (Role $role, array
         'records.view-own',
         'reference-data.manage',
         'reports.generate',
+        'travel.manage',
         'work-calendar.manage',
     ]],
     'municipal mayor' => [Role::MunicipalMayor, [

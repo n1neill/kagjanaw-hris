@@ -12,6 +12,7 @@ use App\Models\Employee;
 use App\Models\EmploymentType;
 use App\Models\Holiday;
 use App\Models\Position;
+use App\Models\TravelRecord;
 use App\Models\User;
 use App\Notifications\ChangeRequestNotification;
 use App\Notifications\PayrollReviewRequestedNotification;
@@ -194,6 +195,11 @@ describe('approving', function () {
             Permission::ManageAnnouncements,
             fn ($test) => $test->post(route('announcements.store'), ['title' => 'Flag ceremony', 'body' => 'Monday, 8:00 AM.', 'audience' => 'everyone', 'action' => 'publish']),
             fn (User $delegate) => expect(Announcement::query()->where('title', 'Flag ceremony')->where('created_by', $delegate->id)->whereNotNull('published_at')->exists())->toBeTrue(),
+        ],
+        'travel record' => [
+            Permission::ManageTravel,
+            fn ($test) => $test->post(route('travel.store'), ['employee_id' => Employee::factory()->create()->id, 'destination' => 'Surigao City', 'purpose' => 'Provincial HR summit', 'departure_date' => '2026-12-14', 'return_date' => '2026-12-15']),
+            fn (User $delegate) => expect(TravelRecord::query()->where('destination', 'Surigao City')->where('created_by', $delegate->id)->exists())->toBeTrue(),
         ],
     ]);
 

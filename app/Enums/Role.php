@@ -77,6 +77,7 @@ enum Role: string
                 Permission::GenerateReports,
                 Permission::ManageAnnouncements,
                 Permission::ApproveChanges,
+                Permission::ManageTravel,
                 ...$selfService,
             ],
             self::MunicipalMayor => [
