@@ -181,7 +181,7 @@
                     {{ __('Employment Types') }}
                 </x-sidebar-link>
                 <x-sidebar-link :href="route('reference-data.access-rules.index')" :active="request()->routeIs('reference-data.access-rules.*')" icon="key">
-                    {{ __('Access Rules') }}
+                    {{ __('Access Roles') }}
                 </x-sidebar-link>
             </div>
         </div>

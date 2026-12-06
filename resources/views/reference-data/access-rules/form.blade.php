@@ -1,5 +1,5 @@
-<x-app-layout :title="__('New Access Rule')">
-    <x-slot name="header">{{ __('New Access Rule') }}</x-slot>
+<x-app-layout :title="__('New Access Role')">
+    <x-slot name="header">{{ __('New Access Role') }}</x-slot>
 
     <x-card class="max-w-2xl">
         <form method="POST" action="{{ route('reference-data.access-rules.store') }}" class="space-y-5">
@@ -25,7 +25,7 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <x-primary-button>{{ __('Add Access Rule') }}</x-primary-button>
+                <x-primary-button>{{ __('Add Access Role') }}</x-primary-button>
                 <x-button-link :href="route('reference-data.access-rules.index')" variant="secondary">{{ __('Cancel') }}</x-button-link>
             </div>
         </form>

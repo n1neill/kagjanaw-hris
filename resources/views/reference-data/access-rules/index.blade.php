@@ -1,11 +1,11 @@
-<x-app-layout :title="__('Access Rules')">
-    <x-slot name="header">{{ __('Access Rules') }}</x-slot>
+<x-app-layout :title="__('Access Roles')">
+    <x-slot name="header">{{ __('Access Roles') }}</x-slot>
 
     <x-card :title="__('Additional access by position')" :description="__('Which positions may be granted each HR permission on top of their role. The System Administrator can request only these for an account, and an HR Officer must approve each request.')">
         <x-slot name="actions">
             <x-button-link :href="route('reference-data.access-rules.create')">
                 <x-icon name="plus" class="size-4" />
-                {{ __('New Access Rule') }}
+                {{ __('New Access Role') }}
             </x-button-link>
         </x-slot>
 
