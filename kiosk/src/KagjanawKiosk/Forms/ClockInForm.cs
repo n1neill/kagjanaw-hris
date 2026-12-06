@@ -7,7 +7,8 @@ namespace KagjanawKiosk.Forms;
 
 /// <summary>
 /// The kiosk's main screen: a clock and the result of each scan. Employees
-/// just place a finger; the HRIS works out whether it is a time-in or out.
+/// just place a finger; the kiosk labels the punch "Time in" or "Time out"
+/// from the office hours, by the same rule the HRIS uses on the DTR.
 ///
 /// HR shortcuts: Ctrl+Shift+E enroll fingerprints, Ctrl+Shift+S settings,
 /// Ctrl+Shift+W leave/return to full screen, Ctrl+Shift+Q exit. Each asks for an HR sign-in first.
@@ -23,6 +24,7 @@ internal sealed class ClockInForm : Form
     private readonly Label _device = new() { AutoSize = true, ForeColor = KioskTheme.MutedText, Font = KioskTheme.Font(14) };
     private readonly Label _time = new() { AutoSize = true, ForeColor = KioskTheme.Text, Font = KioskTheme.Font(96, FontStyle.Bold) };
     private readonly Label _date = new() { AutoSize = true, ForeColor = KioskTheme.MutedText, Font = KioskTheme.Font(24) };
+    private readonly Label _direction = new() { AutoSize = true, Visible = false, ForeColor = KioskTheme.Text, BackColor = KioskTheme.Surface, Font = KioskTheme.Font(22, FontStyle.Bold), Padding = new Padding(20, 6, 20, 6), Margin = new Padding(3, 3, 3, 12) };
     private readonly Label _headline = new() { AutoSize = true, ForeColor = KioskTheme.Text, Font = KioskTheme.Font(36, FontStyle.Bold) };
     private readonly Label _detail = new() { AutoSize = true, ForeColor = KioskTheme.Text, Font = KioskTheme.Font(20) };
     private readonly Panel _result = new() { Dock = DockStyle.Fill, Padding = new Padding(24) };
@@ -56,13 +58,13 @@ internal sealed class ClockInForm : Form
         center.RowStyles.Add(new RowStyle(SizeType.Percent, 88));
         center.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
 
-        foreach (var label in new[] { _time, _date, _headline, _detail })
+        foreach (var label in new[] { _time, _date, _direction, _headline, _detail })
         {
             label.Anchor = AnchorStyles.None;
         }
 
         var resultText = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.None, BackColor = Color.Transparent };
-        resultText.Controls.AddRange([_headline, _detail]);
+        resultText.Controls.AddRange([_direction, _headline, _detail]);
         var resultCenter = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, BackColor = Color.Transparent };
         resultCenter.Controls.Add(resultText);
         _result.Controls.Add(resultCenter);
@@ -265,7 +267,8 @@ internal sealed class ClockInForm : Form
 
         if (_recentPunches.RecentPunch(employee.BiometricUserId, now) is { } earlier)
         {
-            ShowResult(employee.EmployeeName, $"Already recorded at {earlier:h:mm tt}", KioskTheme.Success);
+            var earlierDirection = DirectionAt(earlier);
+            ShowResult(employee.EmployeeName, $"{DirectionLabel(earlierDirection)} already recorded at {earlier:h:mm tt}", ColorFor(earlierDirection), earlierDirection);
 
             return;
         }
@@ -285,7 +288,8 @@ internal sealed class ClockInForm : Form
 
         _recentPunches.Record(employee.BiometricUserId, now);
         _app.Log.Info($"Punch queued for biometric ID {employee.BiometricUserId} (score {match.Score:F0}).");
-        ShowResult(employee.EmployeeName, $"Recorded at {now:h:mm:ss tt}", KioskTheme.Success);
+        var direction = DirectionAt(now);
+        ShowResult(employee.EmployeeName, $"{DirectionLabel(direction)} recorded at {now:h:mm:ss tt}", ColorFor(direction), direction);
         System.Media.SystemSounds.Asterisk.Play();
         _app.Worker.SyncSoon();
     }
@@ -396,16 +400,25 @@ internal sealed class ClockInForm : Form
         }
     }
 
+    private PunchDirection DirectionAt(DateTimeOffset at) => _app.Worker.OfficeHours.DirectionAt(TimeOnly.FromDateTime(at.DateTime));
+
+    private static string DirectionLabel(PunchDirection direction) => direction == PunchDirection.TimeIn ? "Time in" : "Time out";
+
+    private static Color ColorFor(PunchDirection direction) => direction == PunchDirection.TimeIn ? KioskTheme.Success : KioskTheme.SuccessOut;
+
     private void ShowIdle()
     {
         _resetResultAt = DateTimeOffset.MaxValue;
+        _direction.Visible = false;
         _result.BackColor = KioskTheme.Surface;
         _headline.Text = IdlePrompt;
         _detail.Text = "Hold it still until your name appears.";
     }
 
-    private void ShowResult(string headline, string detail, Color color)
+    private void ShowResult(string headline, string detail, Color color, PunchDirection? direction = null)
     {
+        _direction.Visible = direction is not null;
+        _direction.Text = direction == PunchDirection.TimeIn ? "TIME IN" : "TIME OUT";
         _result.BackColor = color;
         _headline.Text = headline;
         _detail.Text = detail;

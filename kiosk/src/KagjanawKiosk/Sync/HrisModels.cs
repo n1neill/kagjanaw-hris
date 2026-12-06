@@ -7,7 +7,8 @@ public sealed record QueuedPunch(long Id, string BiometricUserId, DateTimeOffset
 
 public sealed record HeartbeatDevice(int Id, string Name, string? Location);
 
-public sealed record Heartbeat(HeartbeatDevice Device, DateTimeOffset ServerTime);
+/// <summary>The check-in answer. OfficeHours is missing from an HRIS older than the time-in/out indicator.</summary>
+public sealed record Heartbeat(HeartbeatDevice Device, DateTimeOffset ServerTime, OfficeHours? OfficeHours = null);
 
 public sealed record PunchReceipt(int Received, int Inserted, int Duplicates, int Flagged);
 

@@ -17,7 +17,7 @@ public sealed class KioskApp : IAsyncDisposable
         Matcher = new TemplateMatcher(settings.MatchThreshold);
         Queue = new PunchQueue(paths.QueueDatabase);
         Client = new HrisClient(settings.HrisBaseUrl, token);
-        Worker = new SyncWorker(Client, Queue, new TemplateCache(paths.TemplateCacheFile), Matcher, Time, log);
+        Worker = new SyncWorker(Client, Queue, new TemplateCache(paths.TemplateCacheFile), new OfficeHoursCache(paths.OfficeHoursFile), Matcher, Time, log);
     }
 
     public KioskPaths Paths { get; }

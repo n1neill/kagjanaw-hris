@@ -3,6 +3,7 @@
 use App\Enums\AuditEvent;
 use App\Models\AuditLog;
 use App\Models\BiometricDevice;
+use App\Models\WorkSchedule;
 use Carbon\CarbonImmutable;
 
 it('refuses a request without a valid kiosk token', function (?string $token) {
@@ -53,15 +54,17 @@ it('accepts the token from any computer when the kiosk has no address', function
         ->assertOk();
 });
 
-it('records the check-in and tells the kiosk the server time', function () {
+it('records the check-in and tells the kiosk the server time and office hours', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-06 07:45:10'));
     $device = BiometricDevice::factory()->kiosk()->create();
+    WorkSchedule::factory()->create(['am_start' => '07:30', 'am_end' => '11:30', 'pm_start' => '12:30', 'pm_end' => '16:30']);
 
     $this->withToken('test-kiosk-token')->getJson(route('kiosk.heartbeat'))
         ->assertOk()
         ->assertJson([
             'device' => ['id' => $device->id, 'name' => 'Lobby Fingerprint Kiosk'],
             'server_time' => '2026-11-06T07:45:10+08:00',
+            'office_hours' => ['am_start' => '07:30', 'am_end' => '11:30', 'pm_start' => '12:30', 'pm_end' => '16:30'],
         ]);
 
     expect($device->refresh()->last_seen_at->toDateTimeString())->toBe('2026-11-06 07:45:10')

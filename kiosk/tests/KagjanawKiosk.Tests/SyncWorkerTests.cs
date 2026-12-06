@@ -19,7 +19,7 @@ public class SyncWorkerTests : IDisposable
         var queue = new PunchQueue(_folder.File("queue.db"));
         var matcher = new TemplateMatcher(40);
         var cache = new TemplateCache(_folder.File("templates.dat"));
-        var worker = new SyncWorker(new HrisClient("http://hris.local", "token", handler), queue, cache, matcher, _time, new KioskLog(_folder.Path, _time));
+        var worker = new SyncWorker(new HrisClient("http://hris.local", "token", handler), queue, cache, new OfficeHoursCache(_folder.File("office-hours.json")), matcher, _time, new KioskLog(_folder.Path, _time));
 
         return (worker, queue, matcher, cache);
     }
@@ -114,6 +114,36 @@ public class SyncWorkerTests : IDisposable
         await worker.RunOnceAsync(CancellationToken.None);
 
         Assert.True(worker.Status.HasClockDrift);
+    }
+
+    [Fact]
+    public async Task Learns_the_office_hours_and_keeps_them_after_a_restart()
+    {
+        const string withHours = """{"device":{"id":1,"name":"Lobby Kiosk","location":null},"server_time":"2026-11-06T08:00:00+08:00","office_hours":{"am_start":"07:30","am_end":"11:30","pm_start":"12:30","pm_end":"16:30"}}""";
+        var online = new StubHttpHandler((request, _) => request.RequestUri!.AbsolutePath == "/api/kiosk/v1/heartbeat"
+            ? StubHttpHandler.Json(HttpStatusCode.OK, withHours)
+            : new HttpResponseMessage(HttpStatusCode.NotModified));
+        var (worker, _, _, _) = Create(online);
+        Assert.Equal(OfficeHours.Default, worker.OfficeHours);
+
+        await worker.RunOnceAsync(CancellationToken.None);
+
+        var expected = new OfficeHours("07:30", "11:30", "12:30", "16:30");
+        Assert.Equal(expected, worker.OfficeHours);
+        Assert.Equal(expected, Create(new StubHttpHandler((_, _) => throw new HttpRequestException("offline"))).Worker.OfficeHours);
+    }
+
+    [Fact]
+    public async Task Keeps_its_office_hours_when_the_hris_does_not_send_any()
+    {
+        var handler = new StubHttpHandler((request, _) => request.RequestUri!.AbsolutePath == "/api/kiosk/v1/heartbeat"
+            ? StubHttpHandler.Json(HttpStatusCode.OK, Heartbeat)
+            : new HttpResponseMessage(HttpStatusCode.NotModified));
+        var (worker, _, _, _) = Create(handler);
+
+        await worker.RunOnceAsync(CancellationToken.None);
+
+        Assert.Equal(OfficeHours.Default, worker.OfficeHours);
     }
 
     [Fact]

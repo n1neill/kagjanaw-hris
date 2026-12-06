@@ -21,8 +21,8 @@ public sealed record KioskStatus(
 
 /// <summary>
 /// Keeps the kiosk in step with the HRIS in the background: checks in every
-/// 30 seconds (and learns the server time), sends queued punches, and
-/// refreshes the enrolled fingers every 5 minutes or when asked.
+/// 30 seconds (and learns the server time and office hours), sends queued
+/// punches, and refreshes the enrolled fingers every 5 minutes or when asked.
 /// </summary>
 public sealed class SyncWorker : IAsyncDisposable
 {
@@ -34,6 +34,7 @@ public sealed class SyncWorker : IAsyncDisposable
     private readonly PunchQueue _queue;
     private readonly TemplateCache _cache;
     private readonly TemplateMatcher _matcher;
+    private readonly OfficeHoursCache _officeHoursCache;
     private readonly TimeProvider _time;
     private readonly KioskLog _log;
     private readonly SemaphoreSlim _wake = new(0, 1);
@@ -43,17 +44,23 @@ public sealed class SyncWorker : IAsyncDisposable
     private string? _templatesETag;
     private DateTimeOffset? _templatesRefreshedAt;
     private volatile bool _templatesRequested = true;
+    private volatile OfficeHours _officeHours;
 
-    public SyncWorker(HrisClient client, PunchQueue queue, TemplateCache cache, TemplateMatcher matcher, TimeProvider time, KioskLog log)
+    public SyncWorker(HrisClient client, PunchQueue queue, TemplateCache cache, OfficeHoursCache officeHoursCache, TemplateMatcher matcher, TimeProvider time, KioskLog log)
     {
         _client = client;
         _queue = queue;
         _cache = cache;
+        _officeHoursCache = officeHoursCache;
         _matcher = matcher;
         _time = time;
         _log = log;
+        _officeHours = officeHoursCache.Load() ?? OfficeHours.Default;
         Status = new KioskStatus(false, false, null, queue.Count(), queue.RejectedCount(), 0, null, null, null);
     }
+
+    /// <summary>The HRIS's office hours from the last check-in (or saved from an earlier one), for the time-in/out label.</summary>
+    public OfficeHours OfficeHours => _officeHours;
 
     /// <summary>Raised on a background thread whenever the status is refreshed.</summary>
     public event Action<KioskStatus>? StatusChanged;
@@ -115,6 +122,8 @@ public sealed class SyncWorker : IAsyncDisposable
                 LastContact = _time.GetUtcNow(),
                 DeviceName = heartbeat.Device.Name,
             };
+
+            UpdateOfficeHours(heartbeat.OfficeHours);
 
             await SendQueuedPunchesAsync(cancellationToken);
 
@@ -251,6 +260,27 @@ public sealed class SyncWorker : IAsyncDisposable
         _cache.Save(feed);
         _templatesETag = feed.ETag;
         _log.Info($"Loaded {_matcher.Count} fingerprint templates from the HRIS{(skipped > 0 ? $"; {skipped} could not be read" : "")}.");
+    }
+
+    private void UpdateOfficeHours(OfficeHours? hours)
+    {
+        if (hours is null || hours == _officeHours || !hours.IsValid())
+        {
+            return;
+        }
+
+        _officeHours = hours;
+
+        try
+        {
+            _officeHoursCache.Save(hours);
+        }
+        catch (IOException exception)
+        {
+            _log.Warning($"Office hours could not be saved: {exception.Message}");
+        }
+
+        _log.Info($"Office hours from the HRIS: {hours.AmStart}-{hours.AmEnd}, {hours.PmStart}-{hours.PmEnd}.");
     }
 
     private void Publish(KioskStatus status)

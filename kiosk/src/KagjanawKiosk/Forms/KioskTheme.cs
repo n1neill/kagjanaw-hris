@@ -8,6 +8,7 @@ internal static class KioskTheme
     public static readonly Color Text = Color.White;
     public static readonly Color MutedText = Color.FromArgb(167, 243, 208);
     public static readonly Color Success = Color.FromArgb(16, 185, 129);
+    public static readonly Color SuccessOut = Color.FromArgb(14, 116, 144);
     public static readonly Color Failure = Color.FromArgb(220, 38, 38);
     public static readonly Color Warning = Color.FromArgb(245, 158, 11);
 

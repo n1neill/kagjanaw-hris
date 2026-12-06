@@ -28,6 +28,8 @@ public sealed class KioskPaths
 
     public string TemplateCacheFile => Path.Combine(Root, "templates.dat");
 
+    public string OfficeHoursFile => Path.Combine(Root, "office-hours.json");
+
     public string QueueDatabase => Path.Combine(Root, "punch-queue.db");
 
     public string LogDirectory => Path.Combine(Root, "logs");
