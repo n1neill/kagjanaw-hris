@@ -15,8 +15,12 @@
 
         <x-month-picker :month="$month" :action="route('attendance.my')" class="mb-6" />
 
-        @include('attendance.partials.dtr-table', ['canManage' => false])
+        @include('attendance.partials.dtr-table', ['canManage' => false, 'canRequest' => true])
 
-        <p class="mt-4 text-xs text-ink-muted">{{ __('Think a time is wrong? Ask the HR office to correct it. Corrections are recorded with the reason.') }}</p>
+        <p class="mt-4 text-xs text-ink-muted">{{ __('Missed a punch or think a time is wrong, e.g. you were out on an errand? Use the pencil on that day to ask the HR office to correct it. You can request office days (not holidays or days without office hours) from the start of last month up to today.') }}</p>
+    </x-card>
+
+    <x-card :title="__('My correction requests for :month', ['month' => $month->format('F Y')])">
+        @include('attendance.requests.partials.table', ['requests' => $dtrRequests, 'showEmployee' => false, 'empty' => __('You have no correction requests for this month.')])
     </x-card>
 </x-app-layout>

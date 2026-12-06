@@ -16,9 +16,10 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 
 /**
- * Certificate of Leave Credits issued by the HRMO, following the
- * "Certification of Leave Credits" block of CS Form No. 6 (total earned,
- * less applications pending, balance).
+ * Certificate of Leave Credits issued by the Personnel Section, laid out
+ * after the municipality's own certification (HR FILES/LeaveCredits_Template.pdf).
+ * The vacation and sick leave shown are the balances as of the chosen date,
+ * less applications still pending.
  */
 class LeaveCertificateController extends Controller
 {
@@ -60,9 +61,12 @@ class LeaveCertificateController extends Controller
                 'vacation' => ['earned' => $vacation, 'less' => $lessVacation, 'balance' => $vacation - $lessVacation],
                 'sick' => ['earned' => $sick, 'less' => $lessSick, 'balance' => $sick - $lessSick],
             ],
-            'issuedBy' => $request->user(),
+            'signatory' => [
+                'name' => config('leave.certificate.signatory_name'),
+                'title' => config('leave.certificate.signatory_title'),
+            ],
         ])
-            ->setPaper('a4', 'portrait')
+            ->setPaper('letter', 'portrait')
             ->setOption('isFontSubsettingEnabled', true);
 
         return $pdf->stream(sprintf('leave-credits-%s-%s.pdf', $employee->employee_number, $asOf->format('Y-m-d')));

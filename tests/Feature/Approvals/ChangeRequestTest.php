@@ -2,6 +2,7 @@
 
 use App\Enums\ChangeAction;
 use App\Enums\ChangeRequestStatus;
+use App\Enums\DtrRequestStatus;
 use App\Enums\PayrollRunStatus;
 use App\Enums\Permission;
 use App\Enums\Role;
@@ -9,7 +10,9 @@ use App\Models\AccessRule;
 use App\Models\AllowanceType;
 use App\Models\Announcement;
 use App\Models\ChangeRequest;
+use App\Models\DailyTimeRecord;
 use App\Models\Department;
+use App\Models\DtrRequest;
 use App\Models\Employee;
 use App\Models\EmploymentType;
 use App\Models\Holiday;
@@ -169,6 +172,26 @@ describe('approving', function () {
         $this->actingAs($hrOfficer)->post(route('approvals.approve', $change));
 
         expect($department->fresh()->name)->toBe('Rural Health Unit');
+    });
+
+    it('queues a delegate approval of a DTR request and corrects the DTR once approved', function () {
+        $hrOfficer = User::factory()->hrOfficer()->create();
+        $delegate = delegatedUser(Permission::ManageAttendance);
+        $employee = Employee::factory()->withAccount()->create();
+        $record = DailyTimeRecord::factory()->for($employee)->missingPunch()->create(['work_date' => now()->subDay()->toDateString()]);
+        $dtrRequest = DtrRequest::factory()->for($employee)->create(['work_date' => now()->subDay()->toDateString()]);
+
+        $this->actingAs($delegate)->post(route('attendance.requests.approve', $dtrRequest))
+            ->assertSessionHas('status', 'Your change was sent to an HR Officer for approval. It will be recorded once approved.');
+
+        expect($dtrRequest->fresh()->status)->toBe(DtrRequestStatus::Pending)
+            ->and($record->fresh()->pm_out)->toBeNull();
+
+        $this->actingAs($hrOfficer)->post(route('approvals.approve', ChangeRequest::sole()))->assertSessionHasNoErrors();
+
+        expect($dtrRequest->fresh()->status)->toBe(DtrRequestStatus::Approved)
+            ->and($dtrRequest->fresh()->decided_by)->toBe($delegate->id)
+            ->and($record->fresh()->pm_out)->toBe('17:00:00');
     });
 
     it('applies a change from each module as submitted', function (Permission $permission, Closure $submit, Closure $assertApplied) {

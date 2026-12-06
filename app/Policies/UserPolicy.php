@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\Permission;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 /**
  * Account management rules. Administrators may not change their own role or
@@ -15,6 +16,18 @@ class UserPolicy
     public function viewAny(User $user): bool
     {
         return $user->can(Permission::ManageUsers);
+    }
+
+    /**
+     * A profile photo is seen by its owner and by whoever may view the
+     * owner's employee record.
+     */
+    public function viewProfilePhoto(User $user, User $account): Response
+    {
+        $allowed = $user->is($account)
+            || ($account->employee !== null && $user->can('view', $account->employee));
+
+        return $allowed ? Response::allow() : Response::denyAsNotFound();
     }
 
     public function create(User $user): bool

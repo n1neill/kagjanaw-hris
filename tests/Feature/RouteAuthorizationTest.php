@@ -10,6 +10,7 @@ use App\Models\BiometricDevice;
 use App\Models\ChangeRequest;
 use App\Models\DeductionRate;
 use App\Models\Department;
+use App\Models\DtrRequest;
 use App\Models\Employee;
 use App\Models\EmployeeAllowance;
 use App\Models\EmployeeDeduction;
@@ -26,6 +27,8 @@ use App\Models\PayrollRun;
 use App\Models\Position;
 use App\Models\TravelRecord;
 use App\Models\User;
+use App\Services\Attendance\DtrRequestService;
+use Carbon\CarbonImmutable;
 use Database\Seeders\PayrollReferenceDataSeeder;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Arr;
@@ -64,6 +67,10 @@ function routeAccessMatrix(): array
         'profile.edit' => $everyone,
         'profile.update' => $everyone,
         'profile.theme' => $everyone,
+        'profile.photo.update' => $everyone,
+        'profile.photo.destroy' => $everyone,
+        // The photo of a colleague in another office.
+        'profile-photos.show' => $hr,
         'password.confirm' => $everyone,
         'password.update' => $everyone,
         'password.change' => $everyone,
@@ -113,6 +120,15 @@ function routeAccessMatrix(): array
         'employees.service-record.destroy' => $hr,
 
         'attendance.my' => $staff,
+        'attendance.requests.create' => $staff,
+        'attendance.requests.store' => $staff,
+        'attendance.requests.index' => $hr,
+        'attendance.requests.show' => $hr,
+        'attendance.requests.attachment' => $hr,
+        'attendance.requests.approve' => $hr,
+        'attendance.requests.reject' => $hr,
+        // Only the employee who filed it may withdraw a pending request.
+        'attendance.requests.cancel' => $nobody,
         'attendance.summary' => $supervisors,
         'attendance.summary.export' => $supervisors,
         'attendance.dtr.show' => $hr,
@@ -277,7 +293,7 @@ function routeAccessMatrix(): array
  * One account per role, all but the administrator with an employee record
  * in the same office, and records belonging to a colleague elsewhere.
  *
- * @return array{users: array<string, User>, parameters: array<string, int|string>, taxTableDate: string}
+ * @return array{users: array<string, User>, parameters: array<string, int|string>, taxTableDate: string, requestDate: string}
  */
 function routeAuthorizationFixtures(): array
 {
@@ -300,6 +316,9 @@ function routeAuthorizationFixtures(): array
     $otherHead = Employee::factory()->withAccount(Role::DepartmentHead)->create(['department_id' => $otherOffice->id]);
     $colleague = Employee::factory()->withAccount()->create(['department_id' => $otherOffice->id]);
 
+    $colleague->user->forceFill(['profile_photo_path' => 'profile-photos/colleague.jpg'])->save();
+    Storage::disk(User::PHOTO_DISK)->put('profile-photos/colleague.jpg', 'JPEG');
+
     $document = EmployeeDocument::factory()->for($colleague)->create();
     FingerprintTemplate::factory()->for($colleague)->create(['finger' => Finger::RightIndex]);
     Storage::disk(EmployeeDocument::DISK)->put($document->path, '%PDF-1.4');
@@ -312,6 +331,15 @@ function routeAuthorizationFixtures(): array
         'attachment_size' => 8,
     ]);
     Storage::disk(LeaveRequest::ATTACHMENT_DISK)->put('leave-attachments/certificate.pdf', '%PDF-1.4');
+
+    $dtrRequest = DtrRequest::factory()->for($colleague)->create();
+    $dtrRequest->forceFill([
+        'attachment_path' => 'dtr-requests/pass-slip.pdf',
+        'attachment_name' => 'pass-slip.pdf',
+        'attachment_mime' => 'application/pdf',
+        'attachment_size' => 8,
+    ])->save();
+    Storage::disk(DtrRequest::ATTACHMENT_DISK)->put('dtr-requests/pass-slip.pdf', '%PDF-1.4');
 
     Storage::disk(ChangeRequest::DISK)->put('pending-changes/punches.csv', 'employee_number,logged_at');
     $changeRequest = ChangeRequest::factory()->create([
@@ -338,6 +366,16 @@ function routeAuthorizationFixtures(): array
     ]));
     $zip->close();
 
+    $holiday = Holiday::factory()->create();
+
+    // The latest office day every staff account may request a DTR correction for.
+    $staffEmployees = collect($users)->except(Role::SystemAdministrator->value)->map(fn (User $user): Employee => $user->employee);
+    $requestDate = CarbonImmutable::today();
+
+    while (! $staffEmployees->every(fn (Employee $employee): bool => app(DtrRequestService::class)->isRequestable($employee, $requestDate))) {
+        $requestDate = $requestDate->subDay();
+    }
+
     return [
         'users' => $users,
         'parameters' => [
@@ -346,6 +384,7 @@ function routeAuthorizationFixtures(): array
             'serviceRecord' => EmployeeServiceRecord::factory()->for($colleague)->create()->id,
             'finger' => Finger::RightIndex->value,
             'leaveRequest' => $leaveRequest->id,
+            'dtrRequest' => $dtrRequest->id,
             'payrollItem' => $payslip->id,
             'payrollRun' => $payslip->payroll_run_id,
             'allowance' => EmployeeAllowance::factory()->create(['employee_id' => $colleague->id])->id,
@@ -358,7 +397,7 @@ function routeAuthorizationFixtures(): array
             'device' => BiometricDevice::factory()->create()->id,
             'auditLog' => AuditLog::factory()->create()->id,
             'backup' => $backup,
-            'holiday' => Holiday::factory()->create()->id,
+            'holiday' => $holiday->id,
             'travel' => TravelRecord::factory()->create()->id,
             'loyaltyAward' => LoyaltyAward::factory()->create()->id,
             'department' => $otherOffice->id,
@@ -372,11 +411,12 @@ function routeAuthorizationFixtures(): array
             'key' => 'file',
         ],
         'taxTableDate' => (string) DB::table('tax_brackets')->min('effective_from'),
+        'requestDate' => $requestDate->toDateString(),
     ];
 }
 
 /**
- * @param  array{parameters: array<string, int|string>, taxTableDate: string}  $fixtures
+ * @param  array{parameters: array<string, int|string>, taxTableDate: string, requestDate: string}  $fixtures
  */
 function routeAuthorizationUrl(RoutingRoute $route, array $fixtures, ?User $actor): string
 {
@@ -387,6 +427,10 @@ function routeAuthorizationUrl(RoutingRoute $route, array $fixtures, ?User $acto
 
     if (str_starts_with($route->getName(), 'payroll.rates.tax.')) {
         $values['effectiveFrom'] = $fixtures['taxTableDate'];
+    }
+
+    if (str_starts_with($route->getName(), 'attendance.requests.')) {
+        $values['date'] = $fixtures['requestDate'];
     }
 
     return route($route->getName(), Arr::only($values, $route->parameterNames()));

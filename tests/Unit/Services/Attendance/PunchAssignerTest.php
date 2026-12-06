@@ -61,6 +61,16 @@ it('reads a lone punch as in or out by which half of the session it falls in', f
     'late afternoon punch is departure' => [['17:00'], ['am_in' => null, 'am_out' => null, 'pm_in' => null, 'pm_out' => '17:00']],
 ]);
 
+it('accepts a time out only from the middle of the session', function (array $times, array $expected) {
+    expect(assignPunches($times))->toBe($expected);
+})->with([
+    'second tap soon after arrival' => [['08:09', '08:25'], ['am_in' => '08:09', 'am_out' => null, 'pm_in' => null, 'pm_out' => null]],
+    'departure before mid-morning' => [['08:00', '09:30'], ['am_in' => '08:00', 'am_out' => null, 'pm_in' => null, 'pm_out' => null]],
+    'departure exactly at mid-morning' => [['08:00', '10:00'], ['am_in' => '08:00', 'am_out' => '10:00', 'pm_in' => null, 'pm_out' => null]],
+    'very late arrival keeps its departure' => [['10:30', '11:59'], ['am_in' => '10:30', 'am_out' => '11:59', 'pm_in' => null, 'pm_out' => null]],
+    'second tap soon after afternoon arrival' => [['12:58', '13:20'], ['am_in' => null, 'am_out' => null, 'pm_in' => '12:58', 'pm_out' => null]],
+]);
+
 it('returns no punches for an empty day', function () {
     expect(assignPunches([]))->toBe(['am_in' => null, 'am_out' => null, 'pm_in' => null, 'pm_out' => null]);
 });

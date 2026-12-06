@@ -1,9 +1,16 @@
 {{--
     A month of Daily Time Records with weekly subtotals.
     Expects: $employee, $days, $weeks, $totals, $canManage (bool)
+    Optional, for the employee's own DTR: $canRequest (bool),
+    $pendingRequestsByDate (pending DtrRequests keyed by "Y-m-d"), $requestableDates (collection of "Y-m-d")
 --}}
 @use('App\Models\DailyTimeRecord')
 @use('App\Services\Attendance\AttendanceReportService', 'Report')
+
+@php
+    $canRequest ??= false;
+    $hasActions = $canManage || $canRequest;
+@endphp
 
 <div class="overflow-x-auto">
     <table class="w-full text-sm">
@@ -15,7 +22,7 @@
                 <th class="px-2 py-2 text-right">{{ __('Late') }}</th>
                 <th class="px-2 py-2 text-right">{{ __('Undertime') }}</th>
                 <th class="px-2 py-2">{{ __('Status') }}</th>
-                @if ($canManage)
+                @if ($hasActions)
                     <th class="py-2 pl-2"><span class="sr-only">{{ __('Actions') }}</span></th>
                 @endif
             </tr>
@@ -59,10 +66,14 @@
                             <span class="text-xs text-ink-subtle">{{ __('Not processed') }}</span>
                         @endif
                     </td>
-                    @if ($canManage)
+                    @if ($hasActions)
                         <td class="py-2 pl-2 text-right">
-                            @if (! $day['date']->isFuture() && $employee->wasEmployedOn($day['date']))
+                            @if ($canManage && ! $day['date']->isFuture() && $employee->wasEmployedOn($day['date']))
                                 <x-action-icon icon="pencil" :label="__('Correct')" href="{{ route('attendance.dtr.edit', [$employee, $day['date']->toDateString()]) }}" />
+                            @elseif ($canRequest && ($pendingRequest = $pendingRequestsByDate->get($day['date']->toDateString())))
+                                <x-action-icon icon="clock" :label="__('Correction request pending')" href="{{ route('attendance.requests.show', $pendingRequest) }}" />
+                            @elseif ($canRequest && $requestableDates->contains($day['date']->toDateString()))
+                                <x-action-icon icon="pencil" :label="__('Request correction')" href="{{ route('attendance.requests.create', $day['date']->toDateString()) }}" />
                             @endif
                         </td>
                     @endif
@@ -81,7 +92,7 @@
                         </td>
                         <td class="px-2 py-1.5 text-right">{{ $week['late_minutes'] ? Report::formatMinutes($week['late_minutes']) : '' }}</td>
                         <td class="px-2 py-1.5 text-right">{{ $week['undertime_minutes'] ? Report::formatMinutes($week['undertime_minutes']) : '' }}</td>
-                        <td colspan="{{ $canManage ? 2 : 1 }}"></td>
+                        <td colspan="{{ $hasActions ? 2 : 1 }}"></td>
                     </tr>
                 @endif
             @endforeach

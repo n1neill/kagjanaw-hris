@@ -19,6 +19,28 @@ enum Sex: string
     }
 
     /**
+     * Courtesy title used before a name on certificates, e.g. "Mr.".
+     */
+    public function honorific(): string
+    {
+        return match ($this) {
+            self::Male => 'Mr.',
+            self::Female => 'Ms.',
+        };
+    }
+
+    /**
+     * Object pronoun, e.g. "it may serve him best".
+     */
+    public function objectPronoun(): string
+    {
+        return match ($this) {
+            self::Male => 'him',
+            self::Female => 'her',
+        };
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function options(): array

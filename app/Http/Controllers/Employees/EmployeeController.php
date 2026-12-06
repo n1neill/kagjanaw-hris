@@ -44,7 +44,7 @@ class EmployeeController extends Controller
 
         $employees = $canManage || $departmentId !== null
             ? Employee::query()
-                ->with(['department', 'position', 'employmentType'])
+                ->with(['department', 'position', 'employmentType', 'user'])
                 ->when($departmentId, fn (Builder $query) => $query->where('department_id', $departmentId))
                 ->when($status, fn (Builder $query) => $query->where('employment_status', $status))
                 ->orderBy('last_name')

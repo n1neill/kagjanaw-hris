@@ -153,6 +153,14 @@ class Employee extends Model
     }
 
     /**
+     * @return HasMany<DtrRequest, $this>
+     */
+    public function dtrRequests(): HasMany
+    {
+        return $this->hasMany(DtrRequest::class);
+    }
+
+    /**
      * @return HasMany<FingerprintTemplate, $this>
      */
     public function fingerprintTemplates(): HasMany

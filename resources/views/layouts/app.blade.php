@@ -111,9 +111,7 @@
                     <x-dropdown align="right" width="w-64">
                         <x-slot name="trigger">
                             <button type="button" class="flex items-center gap-2 rounded-lg p-1.5 text-sm transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-brand-500">
-                                <span class="flex size-8 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-300" aria-hidden="true">
-                                    {{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}
-                                </span>
+                                <x-avatar :user="Auth::user()" :initials="mb_strtoupper(mb_substr(Auth::user()->name, 0, 1))" class="size-8" />
                                 <span class="hidden text-left sm:block">
                                     <span class="block max-w-40 truncate font-medium text-ink">{{ Auth::user()->name }}</span>
                                     <span class="block text-xs text-ink-muted">{{ Auth::user()->primaryRole()?->label() }}</span>

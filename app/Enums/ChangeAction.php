@@ -42,6 +42,8 @@ enum ChangeAction: string
     case ReprocessDtrMonth = 'dtr.reprocess-month';
     case ImportAttendance = 'attendance.import';
     case ClearAttendanceLogs = 'attendance-logs.clear';
+    case ApproveDtrRequest = 'dtr-request.approve';
+    case RejectDtrRequest = 'dtr-request.reject';
 
     // Leave applications
     case ApproveLeaveRequest = 'leave-request.approve';
@@ -111,7 +113,7 @@ enum ChangeAction: string
             self::RemoveFingerprint => Permission::ManageEmployees,
 
             self::CorrectDtr, self::ValidateDtrMonth, self::ReprocessDtrMonth, self::ImportAttendance,
-            self::ClearAttendanceLogs => Permission::ManageAttendance,
+            self::ClearAttendanceLogs, self::ApproveDtrRequest, self::RejectDtrRequest => Permission::ManageAttendance,
 
             self::ApproveLeaveRequest, self::RejectLeaveRequest, self::CancelLeaveRequest => Permission::ApproveLeave,
 
@@ -153,6 +155,8 @@ enum ChangeAction: string
             self::ReprocessDtrMonth => 'Recompute DTR month',
             self::ImportAttendance => 'Import attendance punches',
             self::ClearAttendanceLogs => 'Clear attendance logs',
+            self::ApproveDtrRequest => 'Approve DTR request',
+            self::RejectDtrRequest => 'Reject DTR request',
             self::ApproveLeaveRequest => 'Approve leave application',
             self::RejectLeaveRequest => 'Reject leave application',
             self::CancelLeaveRequest => 'Cancel approved leave',

@@ -1,87 +1,95 @@
 @use('App\Services\Leave\LeaveDays')
+@php
+    $issuedOn = now();
+    $vacation = $rows['vacation']['balance'];
+    $sick = $rows['sick']['balance'];
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <title>Certificate of Leave Credits — {{ $employee->full_name }}</title>
     <style>
-        @page { margin: 2.2cm 2.2cm; }
-        body { font-family: "DejaVu Sans", sans-serif; font-size: 11pt; color: #000; line-height: 1.45; }
+        @page { margin: 1.2in 1.3in 1in; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 12pt; color: #000; line-height: 1.2; }
+        p { margin: 0; }
         .center { text-align: center; }
-        .header p { margin: 0; }
-        .header .office { font-weight: bold; margin-top: 6px; }
-        h1 { font-size: 14pt; letter-spacing: 2px; margin: 32px 0 24px; text-align: center; }
-        table.credits { width: 100%; border-collapse: collapse; margin: 18px 0; }
-        table.credits th, table.credits td { border: 1px solid #000; padding: 6px 8px; }
-        table.credits th { background: #f0f0f0; font-size: 10pt; }
-        table.credits td.number { text-align: right; font-family: "DejaVu Sans Mono", monospace; }
-        .signature { margin-top: 56px; width: 60%; margin-left: 40%; text-align: center; }
-        .signature .line { border-top: 1px solid #000; padding-top: 2px; }
-        .footer { position: fixed; bottom: -1.2cm; left: 0; right: 0; font-size: 7.5pt; color: #555; }
-        .underline { border-bottom: 1px solid #000; padding: 0 4px; font-weight: bold; }
+        table.letterhead { margin: 0 auto; border-collapse: collapse; }
+        table.letterhead td { vertical-align: middle; padding: 0; }
+        table.letterhead .seal { width: 1.3in; }
+        table.letterhead img { width: 1.05in; height: 1.05in; }
+        table.letterhead .lines { text-align: center; }
+        sup { font-size: 7pt; }
+        .office { margin-top: 0.4in; }
+        h1 { font-size: 12pt; font-weight: bold; letter-spacing: 5px; text-align: center; margin: 0.55in 0 0.55in; }
+        .salutation { margin-bottom: 0.35in; }
+        .body { text-align: justify; text-indent: 0.5in; }
+        table.credits { width: 85%; margin: 0.35in 0 0.35in 0.4in; border-collapse: collapse; }
+        table.credits td { text-align: center; padding: 0 0 0.2in; }
+        .signature { margin-top: 0.85in; margin-left: 60%; text-align: center; }
+        .signature .name { font-weight: bold; }
     </style>
 </head>
 <body>
-    <div class="header center">
-        <p>Republic of the Philippines</p>
-        <p>Province of Dinagat Islands</p>
-        <p><strong>MUNICIPALITY OF CAGDIANAO</strong></p>
-        <p class="office">Office of the Municipal Human Resource Management Officer</p>
-    </div>
+    <table class="letterhead">
+        <tr>
+            <td class="seal"><img src="{{ public_path('images/cagdianao-seal.png') }}" alt="Municipality of Cagdianao seal"></td>
+            <td class="lines">
+                <p>Republic of the Philippines</p>
+                <p>Caraga Administrative Region XIII</p>
+                <p>Province of Dinagat Islands</p>
+                <p>MUNICIPALITY OF CAGDIANAO</p>
+            </td>
+            <td class="seal"></td>
+        </tr>
+    </table>
 
-    <h1>CERTIFICATE OF LEAVE CREDITS</h1>
+    <p class="office center">Office of the Mayor/Personnel Section</p>
 
-    <p>
-        This is to certify that <span class="underline">{{ mb_strtoupper($employee->full_name) }}</span>,
-        {{ $employee->position?->title }}, {{ $employee->department?->name }}, has the following leave credits
-        as of <span class="underline">{{ $asOf->format('F j, Y') }}</span>:
+    <h1>CERTIFICATION</h1>
+
+    <p class="salutation">TO WHOM IT MAY CONCERN:</p>
+
+    <p class="body">
+        THIS IS TO CERTIFY that according to the records on file by this office,
+        the unused vacation leave and sick leave credits of
+        <strong>{{ mb_strtoupper(trim(($employee->sex?->honorific() ?? '').' '.$employee->full_name)) }},</strong>
+        @if ($employee->position)
+            {{ $employee->position->title }}
+        @endif
+        as of {{ $asOf->format('F j, Y') }} are as follows:
     </p>
 
     <table class="credits">
-        <thead>
-            <tr>
-                <th style="width: 40%"></th>
-                <th>Vacation Leave</th>
-                <th>Sick Leave</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>Total Earned</td>
-                <td class="number">{{ LeaveDays::format($rows['vacation']['earned']) }}</td>
-                <td class="number">{{ LeaveDays::format($rows['sick']['earned']) }}</td>
-            </tr>
-            <tr>
-                <td>Less this application (pending)</td>
-                <td class="number">{{ LeaveDays::format($rows['vacation']['less']) }}</td>
-                <td class="number">{{ LeaveDays::format($rows['sick']['less']) }}</td>
-            </tr>
-            <tr>
-                <td><strong>Balance</strong></td>
-                <td class="number"><strong>{{ LeaveDays::format($rows['vacation']['balance']) }}</strong></td>
-                <td class="number"><strong>{{ LeaveDays::format($rows['sick']['balance']) }}</strong></td>
-            </tr>
-        </tbody>
+        <tr>
+            <td style="width: 30%">Vacation Leave</td>
+            <td style="width: 8%"></td>
+            <td style="width: 26%">Sick Leave</td>
+            <td style="width: 8%"></td>
+            <td style="width: 28%">Total</td>
+        </tr>
+        <tr>
+            <td>{{ LeaveDays::format($vacation) }}</td>
+            <td>+</td>
+            <td>{{ LeaveDays::format($sick) }}</td>
+            <td>=</td>
+            <td>{{ LeaveDays::format($vacation + $sick) }}</td>
+        </tr>
     </table>
 
-    <p>
-        This certification is issued upon the request of the above-named employee
+    <p class="body" style="text-indent: 0">
+        Issued this {{ $issuedOn->format('j') }}<sup>{{ $issuedOn->format('S') }}</sup> day of
+        <u>{{ $issuedOn->format('F, Y') }}</u> at the Municipality of Cagdianao, Dinagat Islands
         @if ($purpose)
-            for <strong>{{ $purpose }}</strong>.
+            for {{ $purpose }}.
         @else
-            for whatever legal purpose it may serve.
+            for whatever legal purpose it may serve {{ $employee->sex?->objectPronoun() ?? 'them' }} best.
         @endif
     </p>
 
-    <p>Issued this {{ now()->format('jS') }} day of {{ now()->format('F Y') }} at Cagdianao, Province of Dinagat Islands.</p>
-
     <div class="signature">
-        <div class="line">Municipal Human Resource Management Officer</div>
-    </div>
-
-    <div class="footer">
-        Employee ID {{ $employee->employee_number }} · Generated by Cagdianao HRIS on {{ now()->format('M j, Y g:i A') }} by {{ $issuedBy->name }}.
-        Not valid without the signature of the HRMO.
+        <p class="name">{{ $signatory['name'] }}</p>
+        <p>{{ $signatory['title'] }}</p>
     </div>
 </body>
 </html>

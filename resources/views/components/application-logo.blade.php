@@ -1,1 +1,1 @@
-<img src="{{ asset('images/cagdianao-seal.png') }}" alt="{{ __('Official seal of the Municipality of Cagdianao') }}" {{ $attributes->merge(['class' => 'rounded-full bg-white object-contain']) }}>
+<img src="{{ asset('images/hrmo-logo.png') }}" alt="{{ __('Logo of the Human Resource Management Office') }}" {{ $attributes->merge(['class' => 'rounded-full bg-white object-contain']) }}>

@@ -5,23 +5,27 @@ namespace App\Services\Approvals\Handlers;
 use App\Enums\AuditEvent;
 use App\Models\AttendanceLog;
 use App\Models\DailyTimeRecord;
+use App\Models\DtrRequest;
 use App\Models\Employee;
 use App\Services\Approvals\ChangeContext;
 use App\Services\Attendance\AttendanceCsvImporter;
 use App\Services\Attendance\DtrCorrectionService;
+use App\Services\Attendance\DtrRequestService;
 use App\Services\Audit\AuditLogger;
 use App\Services\Leave\LeaveCreditPostingService;
 use App\Services\Leave\LeavePostingResult;
 use Carbon\CarbonImmutable;
 
 /**
- * Applies attendance changes: DTR corrections, month validation and
- * recomputation, punch imports and clearing raw logs.
+ * Applies attendance changes: DTR corrections, decisions on employees' DTR
+ * requests, month validation and recomputation, punch imports and clearing
+ * raw logs.
  */
 class AttendanceChanges
 {
     public function __construct(
         private DtrCorrectionService $corrections,
+        private DtrRequestService $requests,
         private LeaveCreditPostingService $posting,
         private AttendanceCsvImporter $importer,
         private AuditLogger $audit,
@@ -36,6 +40,16 @@ class AttendanceChanges
             $change->input('reason'),
             $change->author,
         );
+    }
+
+    public function approveDtrRequest(ChangeContext $change): DtrRequest
+    {
+        return $this->requests->approve($change->subject(DtrRequest::class), $change->author, $change->input('remarks'));
+    }
+
+    public function rejectDtrRequest(ChangeContext $change): DtrRequest
+    {
+        return $this->requests->reject($change->subject(DtrRequest::class), $change->author, (string) $change->input('remarks'));
     }
 
     /**

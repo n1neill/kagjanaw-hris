@@ -18,7 +18,7 @@
             </x-sidebar-link>
         @endcan
         @can(Permission::ViewOwnAttendance)
-            <x-sidebar-link :href="route('attendance.my')" :active="request()->routeIs('attendance.my')" icon="clock">
+            <x-sidebar-link :href="route('attendance.my')" :active="request()->routeIs('attendance.my', 'attendance.requests.create')" icon="clock">
                 {{ __('My Attendance') }}
             </x-sidebar-link>
         @endcan
@@ -74,6 +74,9 @@
                 @can(Permission::ManageAttendance)
                     <x-sidebar-link :href="route('attendance.summary')" :active="request()->routeIs('attendance.summary', 'attendance.dtr.*')" icon="calendar">
                         {{ __('Attendance Summary') }}
+                    </x-sidebar-link>
+                    <x-sidebar-link :href="route('attendance.requests.index')" :active="request()->routeIs('attendance.requests.index', 'attendance.requests.show')" icon="inbox" :badge="($pendingDtrRequestCount ?? 0) > 0 ? $pendingDtrRequestCount : null">
+                        {{ __('DTR Requests') }}
                     </x-sidebar-link>
                     <x-sidebar-link :href="route('attendance.logs')" :active="request()->routeIs('attendance.logs')" icon="clock">
                         {{ __('Attendance Logs') }}

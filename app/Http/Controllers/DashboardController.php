@@ -18,6 +18,7 @@ use App\Models\ChangeRequest;
 use App\Models\DailyTimeRecord;
 use App\Models\Department;
 use App\Models\DeviceSyncRun;
+use App\Models\DtrRequest;
 use App\Models\Employee;
 use App\Models\LeaveLedgerEntry;
 use App\Models\LeaveRequest;
@@ -202,6 +203,7 @@ class DashboardController extends Controller
                 ->count(),
             'pendingApprovals' => LeaveRequest::query()->where('status', LeaveRequestStatus::Endorsed)->count(),
             'pendingChangeRequests' => ChangeRequest::query()->pending()->count(),
+            'pendingDtrRequests' => DtrRequest::query()->pending()->count(),
             'unpostedLastMonth' => $this->unpostedLeaveCredits(),
             'recentPayrollRuns' => PayrollRun::query()
                 ->with('period')

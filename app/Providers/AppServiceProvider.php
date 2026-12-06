@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Enums\Permission;
 use App\Models\ChangeRequest;
+use App\Models\DtrRequest;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -93,6 +94,7 @@ class AppServiceProvider extends ServiceProvider
                 'recentNotifications' => $user?->notifications()->latest()->limit(8)->get() ?? collect(),
                 'showApprovals' => $user?->can('viewAny', ChangeRequest::class) ?? false,
                 'pendingApprovalCount' => $isReviewer ? ChangeRequest::query()->pending()->where('requested_by', '!=', $user->id)->count() : 0,
+                'pendingDtrRequestCount' => ($user?->can(Permission::ManageAttendance) ?? false) ? DtrRequest::query()->pending()->count() : 0,
                 'delegatedPermission' => $this->delegatedPermissionForPage($user),
             ]);
         });
@@ -112,7 +114,7 @@ class AppServiceProvider extends ServiceProvider
 
         $permission = match (true) {
             str_starts_with($routeName, 'employees.') => Permission::ManageEmployees,
-            str_starts_with($routeName, 'attendance.') && $routeName !== 'attendance.my' => Permission::ManageAttendance,
+            str_starts_with($routeName, 'attendance.') && ! in_array($routeName, ['attendance.my', 'attendance.requests.create', 'attendance.requests.store', 'attendance.requests.cancel'], true) => Permission::ManageAttendance,
             str_starts_with($routeName, 'leave.requests.') && ! in_array($routeName, ['leave.requests.create', 'leave.requests.store'], true) => Permission::ApproveLeave,
             Str::startsWith($routeName, ['leave.credits', 'leave.card', 'leave.posting.', 'leave.opening-balances.', 'leave.types.']) => Permission::ManageLeaveCredits,
             str_starts_with($routeName, 'payroll.') && ! str_starts_with($routeName, 'payroll.payslips.') => Permission::ProcessPayroll,

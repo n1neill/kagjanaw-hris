@@ -25,6 +25,11 @@ class User extends Authenticatable
     use Auditable, HasFactory, HasRoles, Notifiable;
 
     /**
+     * The private disk holding profile photos.
+     */
+    public const PHOTO_DISK = 'uploads';
+
+    /**
      * New accounts follow the colour scheme of the user's computer.
      *
      * @var array<string, mixed>
@@ -67,6 +72,17 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'theme' => ThemePreference::class,
         ];
+    }
+
+    /**
+     * Where the browser loads the profile photo from, if there is one. The
+     * version changes with the file, so a new photo shows at once.
+     */
+    public function profilePhotoUrl(): ?string
+    {
+        return $this->profile_photo_path === null
+            ? null
+            : route('profile-photos.show', ['user' => $this, 'v' => substr(md5($this->profile_photo_path), 0, 8)]);
     }
 
     /**

@@ -18,6 +18,8 @@ use App\Http\Controllers\Attendance\AttendanceSummaryController;
 use App\Http\Controllers\Attendance\DtrController;
 use App\Http\Controllers\Attendance\DtrCorrectionController;
 use App\Http\Controllers\Attendance\DtrMonthController;
+use App\Http\Controllers\Attendance\DtrRequestActionController;
+use App\Http\Controllers\Attendance\DtrRequestController;
 use App\Http\Controllers\Attendance\MyAttendanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employees\EmployeeController;
@@ -54,6 +56,7 @@ use App\Http\Controllers\Payroll\PayslipController;
 use App\Http\Controllers\Payroll\SalaryScheduleController;
 use App\Http\Controllers\Payroll\TaxTableController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\ReferenceData\AccessRuleController;
 use App\Http\Controllers\ReferenceData\DepartmentController;
 use App\Http\Controllers\ReferenceData\EmploymentTypeController;
@@ -77,6 +80,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('/profile/theme', [ProfileController::class, 'updateTheme'])->name('profile.theme');
+    Route::put('/profile/photo', [ProfilePhotoController::class, 'update'])->name('profile.photo.update');
+    Route::delete('/profile/photo', [ProfilePhotoController::class, 'destroy'])->name('profile.photo.destroy');
+    Route::get('/users/{user}/photo', [ProfilePhotoController::class, 'show'])->name('profile-photos.show');
 
     Route::get('/my-record', MyRecordController::class)
         ->middleware(PermissionMiddleware::using(Permission::ViewOwnRecords))
@@ -284,6 +290,28 @@ Route::middleware('auth')->group(function () {
         Route::get('my', MyAttendanceController::class)
             ->middleware(PermissionMiddleware::using(Permission::ViewOwnAttendance))
             ->name('my');
+
+        // Employees ask HR to correct a day of their own DTR (e.g. a punch missed on an errand).
+        Route::middleware(PermissionMiddleware::using(Permission::ViewOwnAttendance))->group(function () {
+            Route::get('my/{date}/request', [DtrRequestController::class, 'create'])
+                ->where('date', '\d{4}-\d{2}-\d{2}')
+                ->name('requests.create');
+            Route::post('my/{date}/request', [DtrRequestController::class, 'store'])
+                ->where('date', '\d{4}-\d{2}-\d{2}')
+                ->middleware('throttle:20,1')
+                ->name('requests.store');
+        });
+
+        Route::get('requests', [DtrRequestController::class, 'index'])
+            ->middleware(PermissionMiddleware::using(Permission::ManageAttendance))
+            ->name('requests.index');
+
+        // Reachable by the employee who filed it and HR; the policy decides.
+        Route::get('requests/{dtrRequest}', [DtrRequestController::class, 'show'])->name('requests.show');
+        Route::get('requests/{dtrRequest}/attachment', [DtrRequestController::class, 'attachment'])->name('requests.attachment');
+        Route::post('requests/{dtrRequest}/approve', [DtrRequestActionController::class, 'approve'])->name('requests.approve');
+        Route::post('requests/{dtrRequest}/reject', [DtrRequestActionController::class, 'reject'])->name('requests.reject');
+        Route::post('requests/{dtrRequest}/cancel', [DtrRequestActionController::class, 'cancel'])->name('requests.cancel');
 
         Route::middleware(PermissionMiddleware::using([Permission::ManageAttendance, Permission::ViewDepartmentAttendance]))->group(function () {
             Route::get('summary', [AttendanceSummaryController::class, 'index'])->name('summary');
