@@ -61,7 +61,7 @@ class AccessRuleRequest extends FormRequest
                     ->exists();
 
                 if ($isDuplicate) {
-                    $validator->errors()->add('permission', __('This access rule already exists.'));
+                    $validator->errors()->add('permission', __('This access role already exists.'));
                 }
             },
         ];

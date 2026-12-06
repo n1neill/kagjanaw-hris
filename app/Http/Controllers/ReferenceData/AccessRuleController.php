@@ -56,7 +56,7 @@ class AccessRuleController extends Controller
 
         return redirect()
             ->route('reference-data.access-rules.index')
-            ->with('status', __('Access rule added.'));
+            ->with('status', __('Access role added.'));
     }
 
     public function destroy(Request $request, AccessRule $accessRule): RedirectResponse
@@ -69,6 +69,6 @@ class AccessRuleController extends Controller
 
         return redirect()
             ->route('reference-data.access-rules.index')
-            ->with('status', __('Access rule removed. Access it allowed was revoked from employees no other rule covers.'));
+            ->with('status', __('Access role removed. Access it allowed was revoked from employees no other role covers.'));
     }
 }

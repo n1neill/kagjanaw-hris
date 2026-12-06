@@ -19,7 +19,7 @@ it('adds a rule allowing a position to be granted a permission', function () {
     ]);
 
     $response->assertRedirect(route('reference-data.access-rules.index'))
-        ->assertSessionHas('status', 'Access rule added.');
+        ->assertSessionHas('status', 'Access role added.');
     expect(AccessRule::sole())
         ->permission->toBe(Permission::ProcessPayroll)
         ->position_id->toBe($position->id)
@@ -47,7 +47,7 @@ it('rejects a duplicate rule for any department', function () {
         'position_id' => $rule->position_id,
     ]);
 
-    $response->assertSessionHasErrors(['permission' => 'This access rule already exists.']);
+    $response->assertSessionHasErrors(['permission' => 'This access role already exists.']);
     expect(AccessRule::query()->count())->toBe(1);
 });
 

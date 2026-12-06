@@ -9,7 +9,7 @@
             </x-button-link>
         </x-slot>
 
-        <x-data-table :empty="__('No access rules yet. Without one, no additional access can be granted.')">
+        <x-data-table :empty="__('No access roles yet. Without one, no additional access can be granted.')">
             <thead>
                 <tr>
                     <th>{{ __('Permission') }}</th>
@@ -25,7 +25,7 @@
                         <td>{{ $rule->position->title }}</td>
                         <td>{{ $rule->department?->name ?? __('Any department') }}</td>
                         <td class="text-right">
-                            <form method="POST" action="{{ route('reference-data.access-rules.destroy', $rule) }}" data-confirm="{{ __('Remove this access rule? Employees no other rule covers lose this access.') }}">
+                            <form method="POST" action="{{ route('reference-data.access-rules.destroy', $rule) }}" data-confirm="{{ __('Remove this access role? Employees no other role covers lose this access.') }}">
                                 @csrf
                                 @method('DELETE')
                                 <x-action-icon icon="trash" :label="__('Remove')" tone="danger" />
